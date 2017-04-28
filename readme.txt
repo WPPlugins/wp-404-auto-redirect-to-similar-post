@@ -3,8 +3,8 @@ Contributors: hwk-fr
 Donate link: http://hwk.fr/
 Tags: 404, Redirect, 301, Similar Post, SEO, Broken Link, Webmaster Tools
 Requires at least: 4.0
-Tested up to: 4.7.4
-Stable tag: 0.4.0.2
+Tested up to: 4.7.3
+Stable tag: 0.3
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -14,7 +14,7 @@ Automatically Redirect any 404 to a Similar Post based on the Title, Post Type, 
 
 Welcome to WP 404 Auto Redirect to Similar Post!
 
-This plugin will automatically redirect all your 404 to a similar post, based on the Title, Post Type, Category & Taxonomy. If nothing similar is found, the plugin will redirect to your homepage. All redirects are done via 301 HTTP Status Code.
+This plugin will automatically redirect all your 404 to a similar post, based on the Title, Post Type, Category & Taxonomy. If nothing similar is found, the plugin will redirect the page to your homepage. All redirects are done via 301 HTTP Status Code.
 
 = Features: =
 
@@ -41,23 +41,11 @@ This plugin will automatically redirect all your 404 to a similar post, based on
 = What are the redirect priorities? =
 
 1. Post Title + Post Type
-2. Category / Taxonomy
+2. Category
+3. Taxonomy
 4. Homepage
 
 == Changelog ==
-
-= 0.4.0.2 =
-* Fixed sanitization bug
-* Fixed debug typo
-
-= 0.4 =
-* Revamped Code
-* Improved Speed
-* Better Post Type / Category / Taxonomy matching
-
-= 0.3.2 =
-* Added Debug monitoring
-* Better management of paged requests
 
 = 0.3 =
 * Initial Release
