@@ -3,8 +3,8 @@ Contributors: hwk-fr
 Donate link: http://hwk.fr/
 Tags: 404, Redirect, 301, Similar Post, SEO, Broken Link, Webmaster Tools
 Requires at least: 4.0
-Tested up to: 4.7.3
-Stable tag: 0.3
+Tested up to: 4.7.4
+Stable tag: 0.3.2
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -46,6 +46,10 @@ This plugin will automatically redirect all your 404 to a similar post, based on
 4. Homepage
 
 == Changelog ==
+
+= 0.3.2 =
+* Added Debug monitoring
+* Better management of paged requests
 
 = 0.3 =
 * Initial Release

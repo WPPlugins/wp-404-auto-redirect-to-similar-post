@@ -3,12 +3,17 @@
  * Plugin Name: WP 404 Auto Redirect to Similar Post
  * Description: Automatically Redirect any 404 to a Similar Post based on the Title, Post Type, Category & Taxonomy using 301 Redirects!
  * Author: 		hwk-fr
- * Version: 	0.3
+ * Version: 	0.3.2
  * Author URI: 	http://hwk.fr
  */
 
 if(!defined('ABSPATH'))
   die('You are not allowed to call this page directly.');
+
+function wp404arsp_settings(){
+	$return['debug'] = false;
+	return $return;
+}
 
 add_action('template_redirect', 'wp404arsp');
 function wp404arsp(){
@@ -25,16 +30,19 @@ function wp404arsp(){
 								'method' 		=> 'sql',
 								'search' 		=> $wp404arsp_query['post_name']['exploded'],
 								'post_type' 	=> $wp404arsp_query['wp_query']['post_type'],
+								'query'			=> $wp404arsp_query
 						),
 						array(
 								'method' 		=> 'metaphone',
 								'search' 		=> $wp404arsp_query['post_name']['exploded'],
-								'post_type' 	=> $wp404arsp_query['wp_query']['post_type']
+								'post_type' 	=> $wp404arsp_query['wp_query']['post_type'],
+								'query'			=> $wp404arsp_query
 						),
 						array(
 								'method' 		=> 'like',
 								'search' 		=> $wp404arsp_query['post_name']['exploded'],
-								'post_type' 	=> $wp404arsp_query['wp_query']['post_type']
+								'post_type' 	=> $wp404arsp_query['wp_query']['post_type'],
+								'query'			=> $wp404arsp_query
 						),
 		);
 		
@@ -52,6 +60,7 @@ function wp404arsp(){
 				'category' 		=> $wp404arsp_query['wp_query']['category'],
 				'name' 			=> (!empty($wp404arsp_query['wp_query']['name']) ? $wp404arsp_query['wp_query']['name'] : ''),
 				'paged' 		=> $wp404arsp_query['wp_query']['paged'],
+				'query'			=> $wp404arsp_query
 		);
 		
 		wp404arsp_search($args);
@@ -66,6 +75,7 @@ function wp404arsp(){
 				'taxonomy' 		=> $wp404arsp_query['wp_query']['taxonomy'],
 				'term' 			=> (!empty($wp404arsp_query['wp_query']['term']) ? $wp404arsp_query['wp_query']['term'] : ''),
 				'paged' 		=> $wp404arsp_query['wp_query']['paged'],
+				'query'			=> $wp404arsp_query
 		);
 		
 		wp404arsp_search($args);
@@ -75,23 +85,28 @@ function wp404arsp(){
 	$args = array(
 					array(
 							'method' 		=> 'post_types',
-							'search' 		=> $wp404arsp_query['post_name']['imploded']
+							'search' 		=> $wp404arsp_query['post_name']['imploded'],
+							'query'			=> $wp404arsp_query
 					),
 					array(
 							'method' 		=> 'post_types',
-							'search' 		=> $wp404arsp_query['path']['imploded']
+							'search' 		=> $wp404arsp_query['path']['imploded'],
+							'query'			=> $wp404arsp_query
 					),
 					array(
 							'method' 		=> 'sql',
-							'search' 		=> $wp404arsp_query['post_name']['exploded']
+							'search' 		=> $wp404arsp_query['post_name']['exploded'],
+							'query'			=> $wp404arsp_query
 					),
 					array(
 							'method' 		=> 'metaphone',
 							'search' 		=> $wp404arsp_query['post_name']['exploded'],
+							'query'			=> $wp404arsp_query
 					),
 					array(
 							'method' 		=> 'like',
 							'search' 		=> $wp404arsp_query['post_name']['exploded'],
+							'query'			=> $wp404arsp_query
 					),
 	);
 	
@@ -99,23 +114,9 @@ function wp404arsp(){
 		wp404arsp_search($arg);
 	}
 	
-	wp404arsp_redirect('/', 'home', 'Go to home');
+	wp404arsp_redirect('/', 'home', 'Go home, you\'re drunk.');
 	
 	
-}
-
-function wp404arsp_remove_stop_words($input){
-				
-	$words = array('a', 'about', 'above', 'after', 'again', 'against', 'all', 'am', 'an', 'and', 'any', 'are', 'arent', 'as', 'at', 'be', 'because', 'been', 'before', 'being', 'below', 'between', 'both', 'but', 'by', 'cant', 'cannot', 'could', 'couldnt', 'did', 'didnt', 'do', 'does', 'doesnt', 'doing', 'dont', 'down', 'during', 'each', 'few', 'for', 'from', 'further', 'had', 'hadnt', 'has', 'hasnt', 'have', 'havent', 'having', 'he', 'hed', 'hell', 'hes', 'her', 'here', 'heres', 'hers', 'herself', 'him', 'himself', 'his', 'how', 'hows', 'i', 'id', 'ill', 'im', 'ive', 'if', 'in', 'into', 'is', 'isnt', 'it', 'its', 'itself', 'lets', 'me', 'more', 'most', 'mustnt', 'my', 'myself', 'no', 'nor', 'not', 'of', 'off', 'on', 'once', 'only', 'or', 'other', 'ought', 'our', 'ours', 'ourselves', 'out', 'over', 'own', 'same', 'shant', 'she', 'shed', 'shell', 'shes', 'should', 'shouldnt', 'so', 'some', 'such', 'than', 'that', 'thats', 'the', 'their', 'theirs', 'them', 'themselves', 'then', 'there', 'theres', 'these', 'they', 'theyd', 'theyll', 'theyre', 'theyve', 'this', 'those', 'to', 'too', 'under', 'until', 'up', 'very', 'was', 'wasnt', 'we', 'wed', 'well', 'were', 'weve', 'werent', 'what', 'whats', 'when', 'whens', 'where', 'wheres', 'which', 'while', 'who', 'whos', 'whom', 'why', 'whys', 'with', 'wont', 'would', 'wouldnt', 'you', 'youd', 'youll', 'youre', 'youve', 'your', 'yours');
-	
-	if(is_array($input)){
-		$return = array_diff($input, $words);
-		return array_values($return);
-		
-	}else{
-		return preg_replace('/\b('.implode('|', $words).')\b/', '', $input);
-		
-	}
 }
 
 function wp404arsp_query_setup($query, $wp_query){
@@ -130,6 +131,7 @@ function wp404arsp_query_setup($query, $wp_query){
 	$return = array();
 	$return['post_name']['imploded'] = sanitize_title( urldecode( htmlspecialchars( pathinfo( basename( strtok($query, '?') ), PATHINFO_FILENAME) ) ) );
 	$return['post_name']['exploded'] = explode('-', $return['post_name']['imploded']);
+	
 	$return['path']['exploded'] = $path['directories'];
 	$return['path']['exploded'][] = $return['post_name']['imploded'];
 	$return['path']['imploded'] = implode('/', $return['path']['exploded']);
@@ -168,25 +170,55 @@ function wp404arsp_query_setup($query, $wp_query){
 		}
 	}
 	
+	// Clean permalink end /page/10/
+	if(is_numeric($return['post_name']['imploded']) && count($return['path']['exploded']) > 1 && !empty($return['wp_query']['paged'])){
+		if(($key = array_search($return['post_name']['imploded'], $return['path']['exploded'])) !== false) {
+			unset($return['path']['exploded'][$key]);
+		}
+		$return['path']['exploded'] = array_values($return['path']['exploded']);
+		$last = key(array_slice($return['path']['exploded'], -1, 1, true));
+		$return['post_name']['imploded'] = $return['path']['exploded'][$last];
+		$return['post_name']['exploded'] = explode('-', $return['path']['exploded'][$last]);
+		$return['path']['imploded'] = implode('/', $return['path']['exploded']);
+	}
+	
+	// Clean permalink end /page/
+	if($return['post_name']['imploded'] == 'page' && count($return['path']['exploded']) > 1 && !empty($return['wp_query']['paged'])){
+		if(($key = array_search($return['post_name']['imploded'], $return['path']['exploded'])) !== false) {
+			unset($return['path']['exploded'][$key]);
+		}
+		$return['path']['exploded'] = array_values($return['path']['exploded']);
+		$last = key(array_slice($return['path']['exploded'], -1, 1, true));
+		$return['post_name']['imploded'] = $return['path']['exploded'][$last];
+		$return['post_name']['exploded'] = explode('-', $return['path']['exploded'][$last]);
+		$return['path']['imploded'] = implode('/', $return['path']['exploded']);
+	}
+	
 	return $return;
 	
 }
 
-function wp404arsp_redirect($found, $method, $debug = ''){
+function wp404arsp_redirect($post = '', $method = '', $debug = ''){
 	
-	if(!empty($found)){
-		$get_permalink = home_url();
+	$wp404arsp_settings = wp404arsp_settings();
+	$wp404arsp_permalink = wp404arsp_get_permalink($post, $method);
+	
+	if($wp404arsp_settings['debug']){
+		if(!empty($post)){
+			echo "<pre>"; echo 'Redirect to: ' . $wp404arsp_permalink . ' ('.$post.' - '.$method.')' . ' - ' . $debug['search']['method'] . "</pre>";
+			
+		}else{
+			echo "<pre>"; echo $debug['search']['method'] . ' <span style="color:#bb0000;">Failed!</span> ' . "</pre>";
+		}
 		
-		if($method == 'post')
-			$get_permalink = get_permalink($found);
+		echo "<pre>"; print_r($debug); echo "</pre>";
+		echo "<hr />";
+		return;
 		
-		if($method == 'category')
-			$get_permalink = get_category_link($found);
-		
-		if($method == 'taxonomy')
-			$get_permalink = get_term_link($found);
-		
-		wp_redirect($get_permalink, 301);
+	}
+	
+	if(!empty($post)){
+		wp_redirect($wp404arsp_permalink, 301);
 		exit;
 	}
 	
@@ -199,25 +231,30 @@ function wp404arsp_search($args){
 	if(empty($args) || !is_array($args) || empty($args['method']) || empty($args['search']))
 		return false;
 	
-	$found = false;
+	$post = false;
+	$debug = array();
 	
 	// All post_types
 	if($args['method'] == 'post_types'){
 		
+		$debug['search'] = $args;
+		
 		$get_posts_types = get_post_types(array('public' => true), 'names');
 		foreach($get_posts_types as $post_type){
-			$found = get_page_by_path($args['search'], 'object', $post_type);
-			if(!empty($found)){
-				$found = $found->ID;
+			$post = get_page_by_path($args['search'], 'object', $post_type);
+			if(!empty($post)){
+				$post = $post->ID;
 				break;
 			}
 		}
 		
-		wp404arsp_redirect($found, 'post', 'path vs post_type :: strict');
+		wp404arsp_redirect($post, 'post', $debug);
 		
 		
 	// SQL
 	}elseif($args['method'] == 'sql'){
+
+		$debug['search'] = $args;
 		
 		$search = wp404arsp_remove_stop_words($args['search']);
 			
@@ -234,21 +271,23 @@ function wp404arsp_search($args){
 		}
 		
 		$sql .= "ORDER BY score DESC, post_modified DESC LIMIT 1";
+		$debug['sql'] = $sql;
 		
 		$row = $wpdb->get_row($sql);
 		
 		$get_post = $wpdb->get_row($sql);
 		if(!empty($get_post)){
-			//$wp404arsp_query['loose'][] = array('id' => (int)$get_post->ID, 'url' => get_permalink($get_post->ID), 'score' => $get_post->score);
-			$found = (int)$get_post->ID;
+			$debug['results'][] = array('id' => (int)$get_post->ID, 'url' => get_permalink($get_post->ID), 'score' => $get_post->score);
+			$post = (int)$get_post->ID;
 		}
 		
-		wp404arsp_redirect($found, 'post', 'path vs SQL LOOSE');
+		wp404arsp_redirect($post, 'post', $debug);
 		
 	
 	// Metaphone
 	}elseif($args['method'] == 'metaphone'){
 		
+		$debug['search'] = $args;
 		$search_words = wp404arsp_remove_stop_words($args['search']);
 			
 		$search = array();
@@ -281,30 +320,39 @@ function wp404arsp_search($args){
 						$meta = metaphone($name);
 						if(strlen($meta) > 1 && in_array($meta, $search)){
 							$score++;
-							$raw_name[] = array('name' => $name, 'metaphone' => $meta);
+							$raw_name[] = array('word' => $name, 'metaphone' => $meta);
 						}
 						
 					}
 					if($score >= 2){
-						$result[$row->sql_id] = array('name' => $raw_name, 'score' => $score);
+						$result[$row->sql_id] = array('rows' => $raw_name, 'score' => $score);
 					}
 				}
 				
 			}
-			arsort($result);
-			if(!empty($result)){
-				reset($result);
-				$found = key($result);
-			}
 			
-			wp404arsp_redirect($found, 'post', 'post_name vs metaphone');
+			
+			
+			if(!empty($result)){
+				arsort($result);
+				reset($result);
+				$post = key($result);
+			}
+				
+			
+			$debug['sql'] = $sql;
+			$debug['results'] = array_slice($result, 0, 1, true);
+			
+			wp404arsp_redirect($post, 'post', $debug);
 		}
 	
 	
 	// Like
 	}elseif($args['method'] == 'like'){
 		
+		$debug['search'] = $args;
 		$search = wp404arsp_remove_stop_words($args['search']);
+		
 		foreach($search as $word){
 			$words[] = "post_name LIKE '%" . $word . "%'";
 		}
@@ -320,22 +368,24 @@ function wp404arsp_search($args){
 				AND post_status = 'publish' 
 				AND post_type <> 'attachment' AND post_type <> 'nav_menu_item' " . (!empty($args['post_type']) ? "AND post_type = '" . $args['post_type'] . "'" : "") . " 
 				LIMIT 1";
-		
-		$found = $wpdb->get_var($sql);
-		$found = (int)$found;
-		wp404arsp_redirect($found, 'post', 'SQL Post LIKE Slug');
+		$debug['sql'] = $sql;
+		$post = $wpdb->get_var($sql);
+		$post = (int)$post;
+		wp404arsp_redirect($post, 'post', $debug);
 		
 		
 	// Category
 	}elseif($args['method'] == 'category'){
+		
+		$debug['search'] = $args;
 		
 		if(!empty($args['paged'])){
 			$category = (!empty($args['name'])) ? $args['name'] : $args['category'];
 			
 			$get_category = get_category_by_slug($category);
 			if(!empty($get_category)){
-				$found = (int)$get_category->term_id;
-				wp404arsp_redirect($found, 'category', 'Direct Category');
+				$post = (int)$get_category->term_id;
+				wp404arsp_redirect($post, 'category', $debug);
 			}
 		}
 		
@@ -343,14 +393,47 @@ function wp404arsp_search($args){
 	// Taxonomy
 	}elseif($args['method'] == 'taxonomy'){
 		
+		$debug['search'] = $args;
+		
 		if(!empty($args['taxonomy']) && !empty($args['term']) && !empty($args['paged']) ){
 			$get_term = get_term_by( 'slug', $args['term'], $args['taxonomy']);
 			if(!empty($get_term)){
-				$found = (int)$get_term->term_id;
-				wp404arsp_redirect($found, 'taxonomy', 'Direct Taxonomy');
+				$post = (int)$get_term->term_id;
+				wp404arsp_redirect($post, 'taxonomy', $debug);
 			}
 		}
 		
 	}
 	
+}
+
+function wp404arsp_get_permalink($post, $method){
+	
+	$get_permalink = home_url();
+	
+	if($method == 'post')
+		$get_permalink = get_permalink($post);
+	
+	if($method == 'category')
+		$get_permalink = get_category_link($post);
+	
+	if($method == 'taxonomy')
+		$get_permalink = get_term_link($post);
+	
+	return $get_permalink;
+	
+}
+
+function wp404arsp_remove_stop_words($input){
+				
+	$words = array('a', 'about', 'above', 'after', 'again', 'against', 'all', 'am', 'an', 'and', 'any', 'are', 'arent', 'as', 'at', 'be', 'because', 'been', 'before', 'being', 'below', 'between', 'both', 'but', 'by', 'cant', 'cannot', 'could', 'couldnt', 'did', 'didnt', 'do', 'does', 'doesnt', 'doing', 'dont', 'down', 'during', 'each', 'few', 'for', 'from', 'further', 'had', 'hadnt', 'has', 'hasnt', 'have', 'havent', 'having', 'he', 'hed', 'hell', 'hes', 'her', 'here', 'heres', 'hers', 'herself', 'him', 'himself', 'his', 'how', 'hows', 'i', 'id', 'ill', 'im', 'ive', 'if', 'in', 'into', 'is', 'isnt', 'it', 'its', 'itself', 'lets', 'me', 'more', 'most', 'mustnt', 'my', 'myself', 'no', 'nor', 'not', 'of', 'off', 'on', 'once', 'only', 'or', 'other', 'ought', 'our', 'ours', 'ourselves', 'out', 'over', 'own', 'same', 'shant', 'she', 'shed', 'shell', 'shes', 'should', 'shouldnt', 'so', 'some', 'such', 'than', 'that', 'thats', 'the', 'their', 'theirs', 'them', 'themselves', 'then', 'there', 'theres', 'these', 'they', 'theyd', 'theyll', 'theyre', 'theyve', 'this', 'those', 'to', 'too', 'under', 'until', 'up', 'very', 'was', 'wasnt', 'we', 'wed', 'well', 'were', 'weve', 'werent', 'what', 'whats', 'when', 'whens', 'where', 'wheres', 'which', 'while', 'who', 'whos', 'whom', 'why', 'whys', 'with', 'wont', 'would', 'wouldnt', 'you', 'youd', 'youll', 'youre', 'youve', 'your', 'yours');
+	
+	if(is_array($input)){
+		$return = array_diff($input, $words);
+		return array_values($return);
+		
+	}else{
+		return preg_replace('/\b('.implode('|', $words).')\b/', '', $input);
+		
+	}
 }
