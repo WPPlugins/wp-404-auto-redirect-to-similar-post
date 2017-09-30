@@ -3,26 +3,28 @@ Contributors: hwk-fr
 Donate link: http://hwk.fr/
 Tags: 404, Redirect, 301, Similar Post, SEO, Broken Link, Webmaster Tools
 Requires at least: 4.0
-Tested up to: 4.7.4
-Stable tag: 0.4
+Tested up to: 4.8.2
+Stable tag: 0.7
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
-Automatically Redirect any 404 to a Similar Post based on the Title, Post Type, Category & Taxonomy using 301 Redirects!
+Automatically Redirect any 404 to a Similar Post based on the Requested URL Title & Post Type using 301 or 302 Redirects!
 
 == Description ==
 
 Welcome to WP 404 Auto Redirect to Similar Post!
 
-This plugin will automatically redirect all your 404 to a similar post, based on the Title, Post Type, Category & Taxonomy. If nothing similar is found, the plugin will redirect to your homepage. All redirects are done via 301 HTTP Status Code.
+This plugin will automatically redirect all your 404 to a similar post based on Title & Post Types. If nothing similar is found, the plugin will redirect the 404 to the homepage.
 
 = Features: =
 
-* Easy to Install / Uninstall. No data saved in DB
+* Easy to Install / Uninstall.
 * Automatically detect any 404
-* Automatically search a similar post based on Title, Post Type, Category & Taxonomy
-* Redirect to homepage if nothing found
-* All redirects are using 301 status code
+* Automatically search a similar post based on the Title, Post Type, Category & Taxonomy
+* **NEW** Redirect to Homepage if no similar post is found (can be disabled)
+* **NEW** Choose the redirection HTTP header code: 301 or 302
+* **NEW** Debug console for administrators
+* **NEW** Preview URL directly from the admin panel
 
 = Requirements: =
 
@@ -34,17 +36,27 @@ This plugin will automatically redirect all your 404 to a similar post, based on
 
 1. Upload the plugin files to the `/wp-content/plugins/wp-404-auto-redirect-similar-post` directory, or install the plugin through the WordPress plugins screen directly.
 2. Activate the plugin through the 'Plugins' screen in WordPress.
-3. Everything is ready! Modify an url in your browser to try to trigger a 404.
+3. Go to Settings > WP 404 Auto Redirect to change your settings.
+4. Everything is ready! Modify an url in your browser to try to trigger a 404.
 
-== Frequently Asked Questions ==
+== Screenshots ==
 
-= What are the redirect priorities? =
-
-1. Post Title + Post Type
-2. Category / Taxonomy
-4. Homepage
+1. WP 404 Auto Redirect to Similar Post: Settings Page
+2. WP 404 Auto Redirect to Similar Post: Front Debug Console (for administrators)
 
 == Changelog ==
+
+= 0.7 =
+* Reworked code
+* Added settings page
+* Added Debug mode for administrators (settings page)
+* Added the ability to disable "Redirect to Homepage" if nothing found (settings page)
+* Added the ability to choose between 301 or 302 HTTP Headers (settings page)
+* Added the ability preview URL Redirections (settings page)
+
+= 0.4.0.2 =
+* Fixed sanitization bug
+* Fixed debug typo
 
 = 0.4 =
 * Revamped Code
