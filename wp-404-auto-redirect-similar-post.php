@@ -3,7 +3,7 @@
  * Plugin Name: WP 404 Auto Redirect to Similar Post
  * Description: Automatically Redirect any 404 to a Similar Post based on the Title, Post Type, Category & Taxonomy using 301 Redirects!
  * Author: 		hwk-fr
- * Version: 	0.7
+ * Version: 	0.7.1
  * Author URI: 	http://hwk.fr
  */
 
@@ -222,12 +222,12 @@ function wp404arsp_setup($query){
 	$query['process']['request'] = $query['request']['full'];
 	
 	global $wp_query;
-	$wp_query = $wp_query->query;
+	$the_query = $wp_query->query;
 
-	if(isset($wp_query['post_type'])){
+	if(isset($the_query['post_type'])){
 		
-		$query['process']['post_type'] = $wp_query['post_type'];
-		$post_type = get_post_type_object($wp_query['post_type']);
+		$query['process']['post_type'] = $the_query['post_type'];
+		$post_type = get_post_type_object($the_query['post_type']);
 		if( stripos($query['request']['full'], $post_type->rewrite['slug']) !== false )
 			$query['process']['request'] = str_replace('//', '/', substr_replace($query['request']['full'], '', stripos($query['request']['full'], $post_type->rewrite['slug']), strlen($post_type->rewrite['slug'])));
 		
@@ -312,16 +312,16 @@ function wp404arsp_redirect($args){
 	$method 			= (!$wp404arsp_settings['method']) ? 301 : $wp404arsp_settings['method'];
 	$home_url 			= (!$wp404arsp_settings['home']) ? home_url() : false;
 	
-	if( is_user_logged_in() && current_user_can('manage_options') && ($wp404arsp_settings['debug'] || $args['preview']) )
+	if( is_user_logged_in() && current_user_can('manage_options') && ($wp404arsp_settings['debug'] || (isset($args['preview']) && $args['preview'])) )
 		return wp404arsp_debug($args);
 	
 	if(isset($args['url']) && !empty($args['url']))
 		return wp_redirect($args['url'], $method);
-	
+
 	if($home_url)
 		return wp_redirect($home_url, $method);
 	
-	return false;
+	return;
 	
 }
 
