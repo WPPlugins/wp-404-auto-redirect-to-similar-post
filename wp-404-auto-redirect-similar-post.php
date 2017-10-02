@@ -3,7 +3,7 @@
  * Plugin Name: WP 404 Auto Redirect to Similar Post
  * Description: Automatically Redirect any 404 to a Similar Post based on the Title, Post Type, Category & Taxonomy using 301 Redirects!
  * Author: 		hwk-fr
- * Version: 	0.7.1
+ * Version: 	0.7.2
  * Author URI: 	http://hwk.fr
  */
 
@@ -222,12 +222,12 @@ function wp404arsp_setup($query){
 	$query['process']['request'] = $query['request']['full'];
 	
 	global $wp_query;
-	$the_query = $wp_query->query;
+	$current_wp_query = $wp_query->query;
 
-	if(isset($the_query['post_type'])){
+	if(isset($current_wp_query['post_type'])){
 		
-		$query['process']['post_type'] = $the_query['post_type'];
-		$post_type = get_post_type_object($the_query['post_type']);
+		$query['process']['post_type'] = $current_wp_query['post_type'];
+		$post_type = get_post_type_object($current_wp_query['post_type']);
 		if( stripos($query['request']['full'], $post_type->rewrite['slug']) !== false )
 			$query['process']['request'] = str_replace('//', '/', substr_replace($query['request']['full'], '', stripos($query['request']['full'], $post_type->rewrite['slug']), strlen($post_type->rewrite['slug'])));
 		
@@ -239,24 +239,12 @@ function wp404arsp_setup($query){
 	
 	$keywords = explode('/', trim($query['process']['request'], '/'));
 	foreach($keywords as $keyword){
-		$query['process']['keywords']['explode'][] = str_replace('.' . $query['request']['extension'], '', $keyword);
+		if(isset($query['request']['extension']) && !empty($query['request']['extension']))
+			$keyword = str_replace('.' . $query['request']['extension'], '', $keyword);
+		
+		$query['process']['keywords']['explode'][] = $keyword;
 	}
 	$query['process']['keywords']['explode'] = array_reverse($query['process']['keywords']['explode']);
-	
-	
-	foreach($query['process']['keywords']['explode'] as $keyword){
-		$get_posts_types = get_post_types(array('public' => true), 'names');
-		foreach($get_posts_types as $post_type){
-			if($post = get_page_by_path($keyword, 'object', $post_type))
-				return wp404arsp_redirect(array_merge( $query, array(
-																	'score' => 'direct', 
-																	'id' 	=> (int)$post->ID, 
-																	'url' 	=> get_permalink((int)$post->ID),
-																	'why'	=> "The request url already exist as post of the post type " . get_post_type((int)$post->ID)
-												))
-										);
-		}
-	}
 
 	return wp404arsp_redirect(wp404arsp_search($query));
 	
@@ -264,43 +252,69 @@ function wp404arsp_setup($query){
 
 function wp404arsp_search($query){
 	
-	$keywords = explode('-', $query['process']['keywords']['sanitized']);
-	$post_type = (isset($query['process']['post_type']) && !empty($query['process']['post_type'])) ? $query['process']['post_type'] : '';
+	// Direct
+	$get_post_types = get_post_types(array('public' => true), 'names');
+	foreach($get_post_types as $post_type){
+		if($post = get_page_by_path($query['process']['keywords']['explode'][0], 'object', $post_type))
+			return array_merge( $query, array(
+										'score' => 'direct', 
+										'id' 	=> (int)$post->ID, 
+										'url' 	=> get_permalink((int)$post->ID),
+										'why'	=> "Part of the requested URL already exist as post of the post_type <strong>" . get_post_type((int)$post->ID) . "</strong>"
+							));
+	}
 	
-	$sql = wp404arsp_search_sql($keywords, '');
-	if(empty($sql['post']) || $sql['post']['score'] < 1)
-		return array_merge( $query, array(
-									'why'	=> "Nothing found in DB matching the request url"
-							)
-		);
-		
-	$return = array_merge( $query, array(
-										'score' => $sql['post']['score'], 
-										'id' 	=> (int)$sql['post']['ID'], 
-										'url' 	=> get_permalink((int)$sql['post']['ID']),
-										'why'	=> "Highest score based on the requested url was found"
-								)
-	);
-
-	// If Post Type found, check other post types & compare score
-	if(!empty($post_type)){
-		
-		$sql = wp404arsp_search_sql($keywords, $post_type);
-		if(!empty($sql['post']) && $sql['post']['score'] >= 1 && $sql['post']['score'] >= $return['score']){
-			$return = array_merge( $query, array(
-										'score' => $sql['post']['score'], 
-										'id' 	=> (int)$sql['post']['ID'], 
-										'url' 	=> get_permalink((int)$sql['post']['ID']),
-										'why'	=> "Highest score based on the requested url was found"
-								)
+	// Search
+	$keywords = explode('-', $query['process']['keywords']['sanitized']);
+	$sql = wp404arsp_search_sql(array('keywords' => $keywords));
+	
+		// Term
+		if(empty($sql['result']) || $sql['result']['score'] < 1){
+			$sql = wp404arsp_search_sql(array('keywords' => $keywords, 'mode' => 'term'));
+			
+			if(empty($sql['result']) || $sql['result']['score'] < 1)
+				return array_merge( $query, array(
+											'why'	=> "Nothing found in DB matching the request url."
+									)
+				);
+			
+			return array_merge( $query, array(
+												'score' => $sql['result']['score'], 
+												'id' 	=> (int)$sql['result']['term_id'], 
+												'url' 	=> get_term_link((int)$sql['result']['term_id']),
+												'why'	=> "No similar post found, but a similar <strong>term</strong> was found."
+										)
 			);
-			
-		}else{
-			$return['why'] = "Post type " . $query['process']['post_type'] . " found, but the highest score based on the requested url was found within the post type " . get_post_type($return['id']);
-			
 		}
 		
-	}
+		// Post
+		$return = array_merge( $query, array(
+											'score' => $sql['result']['score'], 
+											'id' 	=> (int)$sql['result']['ID'], 
+											'url' 	=> get_permalink((int)$sql['result']['ID']),
+											'why'	=> "Similar post of post_type <strong>" . get_post_type((int)$sql['result']['ID']) . "</strong> was found."
+									)
+		);
+
+		// Post: If Post Type found, check other post types & compare score
+		if(isset($query['process']['post_type']) && !empty($query['process']['post_type'])){
+			
+			$sql = wp404arsp_search_sql(array('keywords' => $keywords, 'post_type' => $query['process']['post_type']));
+			if(!empty($sql['result']) && $sql['result']['score'] >= 1 && $sql['result']['score'] >= $return['score']){
+				$return = array_merge( $query, array(
+											'score' => $sql['result']['score'], 
+											'id' 	=> (int)$sql['result']['ID'], 
+											'url' 	=> get_permalink((int)$sql['result']['ID']),
+											'why'	=> "Similar post of post_type <strong>" . $query['process']['post_type'] . "</strong> was found."
+									)
+				);
+				
+			}else{
+				$return['why'] = "Post of post_type <strong>" . $query['process']['post_type'] . "</strong> was found, but the highest score was found within the post_type <strong>" . get_post_type($return['id']) . "</strong>";
+				
+			}
+			
+		}
 	
 	return $return;
 	
@@ -331,13 +345,13 @@ function wp404arsp_debug($args){
 	
 	$title = '';
 	if(isset($args['url']) && !empty($args['url'])){
-		$title = 'Redirection to: ' . "<a href='" . $args['url'] . "'>" . $args['url'] . "</a>" . ' (' . $method . ' Headers)';
+		$title = 'Redirect to: ' . "<a href='" . $args['url'] . "'>" . $args['url'] . "</a>" . ' (' . $method . ' Headers)';
 		
 	}elseif($wp404arsp_settings['home'] == "1"){
 		$title = 'Redirect to Home disabled. Displaying 404.';
 		
 	}else{
-		$title = 'Redirection to: ' . "<a href='" . home_url() . "'>" . home_url() . "</a>" . ' (' . $method . ' Headers)';
+		$title = 'Redirect to: ' . "<a href='" . home_url() . "'>" . home_url() . "</a>" . ' (' . $method . ' Headers)';
 		
 	}
 	
@@ -354,40 +368,72 @@ function wp404arsp_debug($args){
 	<div class="wp404arsp_debug_page">
 		<?php if(!isset($args['preview'])){ ?>
 			<h2>WP 404 Auto Redirect to Similar Post</h2>
-			<p>This is the <strong>debug console</strong> of WP 404 Auto redirect to Similar Post Plugin which is only visible to administrators. If you would like to to disable the Debug mode, please head over your <a href="<?php echo admin_url('options-general.php?page=wp-404-auto-redirect'); ?>">Settings page</a>.</p>
+			<p>This is the <strong>debug console</strong> of WP 404 Auto redirect to Similar Post Plugin which is only visible to administrators. Head over your <a href="<?php echo admin_url('options-general.php?page=wp-404-auto-redirect'); ?>">settings page</a> if you would like to disable it.</p>
 			<hr />
 		<?php } ?>
 		<pre>Requested URL: <a href="<?php echo home_url(); ?><?php echo $args['request']['full']; ?>"><?php echo home_url(); ?><?php echo $args['request']['full']; ?></a><br />
 <?php echo $title; ?><br />
-Details: <?php echo $args['why']; ?>
-		</pre>
+Details: <?php echo $args['why']; ?></pre>
 		<pre><?php print_r($args); ?></pre>
 	</div>
 	
 	<?php echo ob_get_clean(); exit; 
 }
 
-function wp404arsp_search_sql($keywords, $post_type = ''){
+function wp404arsp_search_sql($args = array()){
+	
 	global $wpdb;
+	$args = wp_parse_args($args, array(
+										'keywords' 	=> null,
+										'mode' 		=> null,
+										'post_type' => null,
+	));
+	
+	if(empty($args['mode']) || !empty($args['post_type'])){
 
-	$sql = "SELECT p.ID, ";
-	foreach($keywords as $k){
-		$sql .= "if(INSTR(LCASE(p.post_name),'" . $k . "'), 1, 0) + ";
-	}
-	$sql .= "0 as score FROM " . $wpdb->posts . " AS p
-			WHERE p.post_status = 'publish' AND ";
-			
-		if(!empty($post_type))
-			$sql .= "p.post_type = '" . $post_type . "'";
+		$sql = "SELECT p.ID, ";
+		foreach($args['keywords'] as $k){
+			$sql .= "
+			if(INSTR(LCASE(p.post_name), '" . $k . "'), 1, 0) + ";
+		}
+
+		$sql .= "0 as score FROM " . $wpdb->posts . " AS p 
+		WHERE p.post_status = 'publish' AND ";
+				
+			if(!empty($args['post_type'])){
+				$sql .= "
+				p.post_type = '" . $args['post_type'] . "'";
+				
+			}else{
+				$get_post_types = get_post_types(array('public' => true), 'names');
+				foreach($get_post_types as $pt){
+					$post_types[] = "
+					p.post_type = '" . $pt . "'";
+				}
+				$sql .= '(' . implode(' OR ', $post_types) . ')';
+				
+			}
+				
+		$sql .= " 
+		ORDER BY score DESC, post_modified DESC LIMIT 1";
+	
+	}elseif($args['mode'] == 'term'){
 		
-		else
-			$sql .= "p.post_type <> 'attachment' AND p.post_type <> 'nav_menu_item'";
-			
-	$sql .= " ORDER BY score DESC, post_modified DESC LIMIT 1";
+		$sql = "SELECT t.term_id, ";
+
+		foreach($args['keywords'] as $k){
+			$sql .= "
+			if(INSTR(LCASE(t.slug), '" . $k . "'), 1, 0) + ";
+		}
+
+		$sql .= "
+		0 as score FROM " . $wpdb->terms . " AS t ORDER BY score DESC LIMIT 1";
+		
+	}
 	
 	return array(
-				'post' 	=> $wpdb->get_row($sql, 'ARRAY_A'),
-				'dump'	=> $sql
+				'result' 	=> $wpdb->get_row($sql, 'ARRAY_A'),
+				'dump'		=> $sql
 			);
 }
 
