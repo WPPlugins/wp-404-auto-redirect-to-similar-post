@@ -1,0 +1,31 @@
+#wp404arsp_settings #wp404arsp_settings_fallback_url{
+    width:330px;
+}
+
+#wp404arsp_settings #wp404arsp_settings_fallback_url.disabled{
+    pointer-events:none;
+}
+
+#wp404arsp_settings #wp404arsp_settings_rules_redirection_exclude_post_types{
+    width:300px;
+}
+
+#wp404arsp_settings #wp404arsp_settings_redirection_preview .request{
+    width:500px;
+}
+
+#wp404arsp_settings p.submit{
+    padding:0;
+}
+
+#wp404arsp_settings p.submit .loading.spinner{
+    float:none;
+    vertical-align:top;
+}
+
+#wp404arsp_settings #postbox-container-1 .logo{
+    max-width:100%;
+    height:auto;
+    margin:20px auto 30px;
+    display:block;
+}
