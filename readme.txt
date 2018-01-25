@@ -4,7 +4,7 @@ Donate link: http://hwk.fr/
 Tags: SEO, 404, Redirect, 301, Similar, Related, Search, Broken Link, Webmaster Tools, Google
 Requires at least: 4.0
 Tested up to: 4.9.1
-Stable tag: 0.7.6
+Stable tag: 0.7.7
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -32,7 +32,7 @@ This plugin automatically redirect all your 404 requests to similar posts based 
 * No useless data saved in Database.
 * Blazing Fast Performance.
 
-= Comptibility: =
+= Compatibility: =
 
 If you missed a manual redirection and a 404 is about to be displayed, the plugin will take action. Yes, WP 404 Auto Redirect to Similar Post is 100% compatible with all popular redirection plugins:
 
@@ -64,6 +64,13 @@ They talk about it! :)
 2. Front Debug Console (for administrators)
 
 == Changelog ==
+
+= 0.7.7 =
+* Fixed PHP header() error on upgrade
+* Fixed Exclude Post Type from Redirections UI & Logic
+* Added 999 priority on template_redirect action for compatibility
+* Fixed 'Compatibility' typo in description
+* Updated Plugin Screenshot
 
 = 0.7.6 =
 * Added "Custom Redirect URL" as Fallback Behavior (Feature Request)

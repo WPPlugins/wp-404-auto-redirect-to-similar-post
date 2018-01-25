@@ -7,7 +7,40 @@
 }
 
 #wp404arsp_settings #wp404arsp_settings_rules_redirection_exclude_post_types{
-    width:300px;
+    display:block;
+    border:1px solid #ddd;
+    max-width:300px;
+    max-height:148px;
+    overflow:auto;
+}
+
+#wp404arsp_settings #wp404arsp_settings_rules_redirection_exclude_post_types input{
+    display: none;
+    opacity: 0;
+    visibility: hidden;
+}
+
+#wp404arsp_settings #wp404arsp_settings_rules_redirection_exclude_post_types label{
+    display:block;
+    padding:5px;
+    margin:0 !important;
+    position:relative;
+}
+
+#wp404arsp_settings #wp404arsp_settings_rules_redirection_exclude_post_types label:hover{
+    background:#f1f1f1;
+}
+
+#wp404arsp_settings #wp404arsp_settings_rules_redirection_exclude_post_types input:checked + label{
+    background:#0073aa;
+    color:#c6d6dd;
+}
+
+#wp404arsp_settings #wp404arsp_settings_rules_redirection_exclude_post_types input:checked + label:after{
+    position: absolute;
+    content: "Excluded";
+    right: 5px;
+    font-size: 10px;
 }
 
 #wp404arsp_settings #wp404arsp_settings_redirection_preview .request{

@@ -3,7 +3,7 @@
  * Plugin Name: WP 404 Auto Redirect to Similar Post
  * Description: Automatically Redirect any 404 to a Similar Post based on the Title, Post Type, Category & Taxonomy using 301 Redirects!
  * Author: 		hwk-fr
- * Version: 	0.7.6
+ * Version: 	0.7.7
  * Author URI: 	http://hwk.fr
  */
 
@@ -132,23 +132,20 @@ function wp404arsp_admin_page_html(){
 												<td>
                                                     <fieldset>
                                                         <legend class="screen-reader-text"><span>Exclude one or multiple post types from possible redirections.</span></legend>
-                                                        <label for="wp404arsp_settings_rules_redirection_exclude_post_types">
-                                                            <select multiple="multiple" name="wp404arsp_settings[rules][redirection][exclude][post_types][]" id="wp404arsp_settings_rules_redirection_exclude_post_types">
-                                                                <?php foreach(get_post_types(array('public' => true), 'objects') as $post_type) { ?>
-                                                                    <?php 
-                                                                    $selected = '';
-                                                                    if( 
-                                                                        isset($settings['rules']['redirection']['exclude']['post_types']) && 
-                                                                        is_array($settings['rules']['redirection']['exclude']['post_types']) && 
-                                                                        in_array($post_type->name, $settings['rules']['redirection']['exclude']['post_types'])
-                                                                    )
-                                                                        $selected = 'selected="selected"'; ?>
-                                                                    <option value="<?php echo $post_type->name; ?>" <?php echo $selected; ?>>
-                                                                        <?php echo $post_type->label; ?>
-                                                                    </option>
-                                                                <?php } ?>
-                                                            </select>
-                                                        </label>
+                                                        <div id="wp404arsp_settings_rules_redirection_exclude_post_types">
+                                                            <?php foreach(get_post_types(array('public' => true), 'objects') as $post_type) { ?>
+                                                                <?php 
+                                                                $checked = '';
+                                                                if( 
+                                                                    isset($settings['rules']['redirection']['exclude']['post_types']) && 
+                                                                    is_array($settings['rules']['redirection']['exclude']['post_types']) && 
+                                                                    in_array($post_type->name, $settings['rules']['redirection']['exclude']['post_types'])
+                                                                )
+                                                                    $checked = 'checked="checked"'; ?>
+                                                                <div><input type="checkbox" name="wp404arsp_settings[rules][redirection][exclude][post_types][]" id="wp404arsp_settings_rules_redirection_exclude_post_types_<?php echo $post_type->name; ?>" value="<?php echo $post_type->name; ?>" <?php echo $checked; ?> />
+                                                                <label for="wp404arsp_settings_rules_redirection_exclude_post_types_<?php echo $post_type->name; ?>"><?php echo $post_type->label; ?></label></div>
+                                                            <?php } ?>
+                                                        </div>
                                                     </fieldset>
                                                     <p class="description">Exclude one or multiple post types from possible redirections.</p>
 												</td>
@@ -224,7 +221,7 @@ function wp404arsp_admin_page_html(){
 	</div>
 <?php }
 
-add_action('template_redirect', 'wp404arsp_init');
+add_action('template_redirect', 'wp404arsp_init', 999);
 function wp404arsp_init(){
 	if( 
         !is_404() || 
@@ -386,7 +383,6 @@ function wp404arsp_search($query){
 }
 
 function wp404arsp_redirect($args){
-	
 	$settings   = wp404arsp_get_settings();
 	$method     = $settings['method'];
 	$fallback 	= $settings['fallback']['type'] != 'disabled' ? $settings['fallback']['url'] : false;
@@ -451,7 +447,6 @@ Details: <?php echo $args['why']; ?></pre>
 }
 
 function wp404arsp_search_sql($args = array()){
-	
 	global $wpdb;
     $settings   = wp404arsp_get_settings();
 	$args       = wp_parse_args($args, array(
@@ -526,7 +521,8 @@ function wp404arsp_sanitize($input){
 }
 
 function wp404arsp_get_settings(){
-	return wp_parse_args(get_option('wp404arsp_settings'), 
+    $option = get_option('wp404arsp_settings');
+	$return = wp404arsp_wp_parse_args_recursive($option, 
 						array(
 							'debug' 	    => null,
 							'logs' 		    => null,
@@ -545,26 +541,29 @@ function wp404arsp_get_settings(){
 							'method' 	    => 301
 						)
 	);
+    
+    if($return['fallback']['type'] == 'home')
+        $return['fallback']['url'] = home_url();
+    
+    if(((int)$return['method'] !== 301) || ((int)$return['method'] !== 302))
+        $return['method'] = 301;
+    
+    return $return;
+    
 }
 
-function wp404arsp_remove_stop_words($input){
-	
-	$words = array('a', 'about', 'above', 'after', 'again', 'against', 'all', 'am', 'an', 'and', 'any', 'are', 'arent', 'as', 'at', 'be', 'because', 'been', 'before', 'being', 'below', 'between', 'both', 'but', 'by', 'cant', 'cannot', 'could', 'couldnt', 'did', 'didnt', 'do', 'does', 'doesnt', 'doing', 'dont', 'down', 'during', 'each', 'few', 'for', 'from', 'further', 'had', 'hadnt', 'has', 'hasnt', 'have', 'havent', 'having', 'he', 'hed', 'hell', 'hes', 'her', 'here', 'heres', 'hers', 'herself', 'him', 'himself', 'his', 'how', 'hows', 'i', 'id', 'ill', 'im', 'ive', 'if', 'in', 'into', 'is', 'isnt', 'it', 'its', 'itself', 'lets', 'me', 'more', 'most', 'mustnt', 'my', 'myself', 'no', 'nor', 'not', 'of', 'off', 'on', 'once', 'only', 'or', 'other', 'ought', 'our', 'ours', 'ourselves', 'out', 'over', 'own', 'same', 'shant', 'she', 'shed', 'shell', 'shes', 'should', 'shouldnt', 'so', 'some', 'such', 'than', 'that', 'thats', 'the', 'their', 'theirs', 'them', 'themselves', 'then', 'there', 'theres', 'these', 'they', 'theyd', 'theyll', 'theyre', 'theyve', 'this', 'those', 'to', 'too', 'under', 'until', 'up', 'very', 'was', 'wasnt', 'we', 'wed', 'well', 'were', 'weve', 'werent', 'what', 'whats', 'when', 'whens', 'where', 'wheres', 'which', 'while', 'who', 'whos', 'whom', 'why', 'whys', 'with', 'wont', 'would', 'wouldnt', 'you', 'youd', 'youll', 'youre', 'youve', 'your', 'yours', 'category', 'page', 'paged');
-	
-	if(is_array($input)){
-		$return = array_diff($input, $words);
-		
-		foreach($return as $key => $val){
-			if(is_numeric($val))
-				unset($return[$key]);
-		}
-		
-		return array_values($return);
-		
-	}else{
-		return preg_replace('/\b('.implode('|', $words).')\b/', '', $input);
-		
-	}
+function wp404arsp_wp_parse_args_recursive(&$a, $b){
+    $a = (array) $a;
+    $b = (array) $b;
+    $result = $b;
+    foreach ( $a as $k => &$v ) {
+        if ( is_array( $v ) && isset( $result[ $k ] ) ) {
+            $result[ $k ] = wp404arsp_wp_parse_args_recursive( $v, $result[ $k ] );
+        } else {
+            $result[ $k ] = $v;
+        }
+    }
+    return $result;
 }
 
 function wp404arsp_get_post_types($type = 'names'){
@@ -585,8 +584,27 @@ function wp404arsp_get_post_types($type = 'names'){
         if(in_array($search, $settings['rules']['redirection']['exclude']['post_types']))
             continue;
         
-        $filtered_post_types[] = $post_type;
+        $filtered_post_types[] = $search;
     }
     
     return $filtered_post_types;
+}
+
+function wp404arsp_remove_stop_words($input){
+	$words = array('a', 'about', 'above', 'after', 'again', 'against', 'all', 'am', 'an', 'and', 'any', 'are', 'arent', 'as', 'at', 'be', 'because', 'been', 'before', 'being', 'below', 'between', 'both', 'but', 'by', 'cant', 'cannot', 'could', 'couldnt', 'did', 'didnt', 'do', 'does', 'doesnt', 'doing', 'dont', 'down', 'during', 'each', 'few', 'for', 'from', 'further', 'had', 'hadnt', 'has', 'hasnt', 'have', 'havent', 'having', 'he', 'hed', 'hell', 'hes', 'her', 'here', 'heres', 'hers', 'herself', 'him', 'himself', 'his', 'how', 'hows', 'i', 'id', 'ill', 'im', 'ive', 'if', 'in', 'into', 'is', 'isnt', 'it', 'its', 'itself', 'lets', 'me', 'more', 'most', 'mustnt', 'my', 'myself', 'no', 'nor', 'not', 'of', 'off', 'on', 'once', 'only', 'or', 'other', 'ought', 'our', 'ours', 'ourselves', 'out', 'over', 'own', 'same', 'shant', 'she', 'shed', 'shell', 'shes', 'should', 'shouldnt', 'so', 'some', 'such', 'than', 'that', 'thats', 'the', 'their', 'theirs', 'them', 'themselves', 'then', 'there', 'theres', 'these', 'they', 'theyd', 'theyll', 'theyre', 'theyve', 'this', 'those', 'to', 'too', 'under', 'until', 'up', 'very', 'was', 'wasnt', 'we', 'wed', 'well', 'were', 'weve', 'werent', 'what', 'whats', 'when', 'whens', 'where', 'wheres', 'which', 'while', 'who', 'whos', 'whom', 'why', 'whys', 'with', 'wont', 'would', 'wouldnt', 'you', 'youd', 'youll', 'youre', 'youve', 'your', 'yours', 'category', 'page', 'paged');
+	
+	if(is_array($input)){
+		$return = array_diff($input, $words);
+		
+		foreach($return as $key => $val){
+			if(is_numeric($val))
+				unset($return[$key]);
+		}
+		
+		return array_values($return);
+		
+	}else{
+		return preg_replace('/\b('.implode('|', $words).')\b/', '', $input);
+		
+	}
 }
