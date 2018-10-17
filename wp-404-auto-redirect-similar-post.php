@@ -3,7 +3,7 @@
  * Plugin Name: WP 404 Auto Redirect to Similar Post
  * Description: Automatically Redirect any 404 to a Similar Post based on the Title, Post Type, Category & Taxonomy using 301 Redirects!
  * Author: 		hwk-fr
- * Version: 	0.7.7
+ * Version: 	0.9
  * Author URI: 	http://hwk.fr
  */
 
@@ -35,161 +35,320 @@ function wp404arsp_admin_page_html(){
 	?>
 	<div class="wrap" id="wp404arsp_settings">
 		<h1 class="wp-heading-inline">WP 404 Auto Redirect to Similar Post</h1>
-		<hr class="wp-header-end">
+		<hr class="wp-header-end" />
+        
+        <h2 class="nav-tab-wrapper">
+            <a href="#settings" class="nav-tab nav-tab-active"><?php _e('Settings', 'wp404-auto-redirect'); ?></a>
+            <a href="#post-types" class="nav-tab"><?php _e('Post Types', 'wp404-auto-redirect'); ?></a>
+            <a href="#taxonomies" class="nav-tab"><?php _e('Taxonomies', 'wp404-auto-redirect'); ?></a>
+            <a href="#preview" class="nav-tab"><?php _e('Preview', 'wp404-auto-redirect'); ?></a>
+        </h2>
 		
 		<div id="poststuff">
 			<div id="post-body" class="metabox-holder columns-2">
-
 				<div id="post-body-content">
-					<div class="meta-box-sortables ui-sortable">
-						
-						<div class="postbox">
-							<h2 class="hndle"><span>Settings</span></h2>
-							<form method="post" action="options.php">
-								<?php 
-								settings_fields('wp404arsp_settings');
-								do_settings_sections('wp404arsp_settings');
-								$settings = wp404arsp_get_settings();
-								?>
-								
-								<div class="inside">
-									<table class="form-table">
-										<tbody>
-										
-											<tr>
-												<th scope="row">Debug Mode</th>
-												<td>
-													<fieldset>
-														<legend class="screen-reader-text"><span>Debug</span></legend>
-														<label for="wp404arsp_settings_debug">
-															<input name="wp404arsp_settings[debug]" id="wp404arsp_settings_debug" value="1" type="checkbox" <?php if($settings['debug'] == "1") echo "checked"; ?>>
-															Activate
-														</label>
-													</fieldset>
-													<p class="description">Display the Debug Console instead of being redirected. <code>Administrators</code> only.</p>
-												</td>
-											</tr>
-											
-											<tr>
-												<th scope="row">Fallback Behavior</th>
-												<td>
-													<fieldset>
-                                                        <legend class="screen-reader-text"><span>Default Redirection if nothing similar is found.</span></legend>
-                                                        <label for="wp404arsp_settings_fallback_type">
-                                                            <select name="wp404arsp_settings[fallback][type]" id="wp404arsp_settings_fallback_type">
-                                                                <option value="home" <?php if($settings['fallback']['type'] == 'home') echo "selected"; ?>>Redirect to Homepage</option>
-                                                                <option value="custom" <?php if($settings['fallback']['type'] == 'custom') echo "selected"; ?>>Custom Redirection</option>
-                                                                <option value="disabled" <?php if($settings['fallback']['type'] == 'disabled') echo "selected"; ?>>Default 404</option>
-                                                            </select>
-                                                        </label>
-                                                        
-                                                        <?php 
-                                                        $fallback = array(
-                                                            'value' => home_url(),
-                                                            'class' => 'disabled',
-                                                            'attr'  => 'readonly="readonly"',
-                                                        );
-                                                        
-                                                        if($settings['fallback']['type'] == 'custom'){
-                                                            $fallback['value']  = $settings['fallback']['url'];
-                                                            $fallback['attr']   = '';
-                                                            $fallback['class']  = '';
-                                                        }
-                                                        
-                                                        if($settings['fallback']['type'] == 'disabled'){
-                                                            $fallback['value']  = '';
-                                                            $fallback['attr']   = '';
-                                                            $fallback['class']  = 'hidden';
-                                                        }
-                                                        ?>
-                                                        
-                                                        <input name="wp404arsp_settings[fallback][home_url]" id="wp404arsp_settings_fallback_home_url" type="hidden" value="<?php echo home_url(); ?>" />
-                                                        <input name="wp404arsp_settings[fallback][url]" id="wp404arsp_settings_fallback_url" type="text" value="<?php echo $fallback['value']; ?>" class="<?php echo $fallback['class']; ?>" <?php echo $fallback['attr']; ?> />
-														
-													</fieldset>
-													<p class="description">If nothing similar is found, this behavior will be applied.</p>
-												</td>
-											</tr>
-											
-											<tr>
-												<th scope="row">Redirect Headers</th>
-												<td>
-                                                    <fieldset>
-                                                        <legend class="screen-reader-text"><span>Redirection Headers.</span></legend>
-                                                        <label for="wp404arsp_settings_method">
-                                                            <select name="wp404arsp_settings[method]" id="wp404arsp_settings_method">
-                                                                <option value="301" <?php if($settings['method'] == '301') echo "selected"; ?>>301 method</option>
-                                                                <option value="302" <?php if($settings['method'] == "302") echo "selected"; ?>>302 method</option>
-                                                            </select>
-                                                        </label>
-                                                    </fieldset>
-													<p class="description">Learn more about <a href="https://en.wikipedia.org/wiki/List_of_HTTP_status_codes" target="_blank">HTTP headers & redirections</a>.</p>
-												</td>
-											</tr>
-											
-											<tr>
-												<th scope="row">Exclude Post Type(s)</th>
-												<td>
-                                                    <fieldset>
-                                                        <legend class="screen-reader-text"><span>Exclude one or multiple post types from possible redirections.</span></legend>
-                                                        <div id="wp404arsp_settings_rules_redirection_exclude_post_types">
-                                                            <?php foreach(get_post_types(array('public' => true), 'objects') as $post_type) { ?>
-                                                                <?php 
-                                                                $checked = '';
-                                                                if( 
-                                                                    isset($settings['rules']['redirection']['exclude']['post_types']) && 
-                                                                    is_array($settings['rules']['redirection']['exclude']['post_types']) && 
-                                                                    in_array($post_type->name, $settings['rules']['redirection']['exclude']['post_types'])
-                                                                )
-                                                                    $checked = 'checked="checked"'; ?>
-                                                                <div><input type="checkbox" name="wp404arsp_settings[rules][redirection][exclude][post_types][]" id="wp404arsp_settings_rules_redirection_exclude_post_types_<?php echo $post_type->name; ?>" value="<?php echo $post_type->name; ?>" <?php echo $checked; ?> />
-                                                                <label for="wp404arsp_settings_rules_redirection_exclude_post_types_<?php echo $post_type->name; ?>"><?php echo $post_type->label; ?></label></div>
-                                                            <?php } ?>
-                                                        </div>
-                                                    </fieldset>
-                                                    <p class="description">Exclude one or multiple post types from possible redirections.</p>
-												</td>
-											</tr>
-											
-										</tbody>
-									</table>
-									
-									<p class="submit">
-										<?php submit_button('Save Settings', 'primary', '', false); ?>
-									</p>
-								</div>
-							</form>
-						</div>
-						
-						<div id="wp404arsp_settings_redirection_preview">
-							<div class="postbox">
-								<h2 class="hndle"><span>Redirection Preview</span></h2>
-								<div class="inside">
-									<table class="form-table">
-										<tbody>
-										
-											<tr>
-												<th scope="row"><?php echo home_url(); ?></th>
-												<td>
-													<input class="request" type="text" value="/example-url" />
-													<p class="description">Enter the URL you would like to test, starting with <code>/</code>.</p>
-												</td>
-											</tr>
-										</tbody>
-									</table>
-									
-									<p class="submit">
-										<?php submit_button('Preview URL', 'secondary', '', false); ?>
-                                        <span class="loading spinner"></span>
-									</p>
-									
-									<div class="results"></div>
-									
-								</div>
-							</div>
-						</div>
-						
-					</div>
+                
+                    <form method="post" action="options.php">
+                    <?php 
+                    settings_fields('wp404arsp_settings');
+                    do_settings_sections('wp404arsp_settings');
+                    $settings = wp404arsp_get_settings();
+                    ?>
+
+                        <div class="meta-box-sortables ui-sortable">
+                        
+                            <!-- Tab: Settings -->
+                            <div class="nav-tab-panel" id="settings">
+                            
+                                <div class="postbox">
+                                    <div class="inside">
+                                        <table class="form-table">
+                                            <tbody>
+                                            
+                                                <tr>
+                                                    <th scope="row"><?php _e('Debug Mode', 'wp404-auto-redirect'); ?></th>
+                                                    <td>
+                                                        <fieldset>
+                                                            <legend class="screen-reader-text"><span><?php _e('Debug Mode', 'wp404-auto-redirect'); ?></span></legend>
+                                                            <label for="wp404arsp_settings_debug">
+                                                                <input 
+                                                                    name="wp404arsp_settings[debug]" 
+                                                                    id="wp404arsp_settings_debug" 
+                                                                    value="1" 
+                                                                    type="checkbox" 
+                                                                    <?php checked(1, $settings['debug'], true); ?> 
+                                                                    />
+                                                                <?php _e('Enable', 'wp404-auto-redirect'); ?>
+                                                            </label>
+                                                        </fieldset>
+                                                        <p class="description"><?php _e('Display the Debug Console instead of being redirected. <code>Administrators</code> only.', 'wp404-auto-redirect'); ?></p>
+                                                    </td>
+                                                </tr>
+                                                
+                                                <tr>
+                                                    <th scope="row"><?php _e('Fallback Behavior', 'wp404-auto-redirect'); ?></th>
+                                                    <td>
+                                                        <fieldset>
+                                                            <legend class="screen-reader-text"><span><?php _e('Fallback Behavior', 'wp404-auto-redirect'); ?></span></legend>
+                                                            <label for="wp404arsp_settings_fallback_type">
+                                                                <select name="wp404arsp_settings[fallback][type]" id="wp404arsp_settings_fallback_type">
+                                                                    <option value="home" <?php if($settings['fallback']['type'] == 'home') echo "selected"; ?>><?php _e('Redirect to Homepage', 'wp404-auto-redirect'); ?></option>
+                                                                    <option value="custom" <?php if($settings['fallback']['type'] == 'custom') echo "selected"; ?>><?php _e('Custom Redirection', 'wp404-auto-redirect'); ?></option>
+                                                                    <option value="disabled" <?php if($settings['fallback']['type'] == 'disabled') echo "selected"; ?>><?php _e('Default 404', 'wp404-auto-redirect'); ?></option>
+                                                                </select>
+                                                            </label>
+                                                            
+                                                            <?php 
+                                                            $fallback = array(
+                                                                'value' => home_url(),
+                                                                'class' => 'disabled',
+                                                                'attr'  => 'readonly="readonly"',
+                                                            );
+                                                            
+                                                            if($settings['fallback']['type'] == 'custom'){
+                                                                $fallback['value']  = $settings['fallback']['url'];
+                                                                $fallback['attr']   = '';
+                                                                $fallback['class']  = '';
+                                                            }
+                                                            
+                                                            if($settings['fallback']['type'] == 'disabled'){
+                                                                $fallback['value']  = '';
+                                                                $fallback['attr']   = '';
+                                                                $fallback['class']  = 'hidden';
+                                                            }
+                                                            ?>
+                                                            
+                                                            <input name="wp404arsp_settings[fallback][home_url]" id="wp404arsp_settings_fallback_home_url" type="hidden" value="<?php echo home_url(); ?>" />
+                                                            <input name="wp404arsp_settings[fallback][url]" id="wp404arsp_settings_fallback_url" type="text" value="<?php echo $fallback['value']; ?>" class="<?php echo $fallback['class']; ?>" <?php echo $fallback['attr']; ?> />
+                                                            
+                                                        </fieldset>
+                                                        <p class="description"><?php _e('If nothing similar is found, this behavior will be applied.', 'wp404-auto-redirect'); ?></p>
+                                                    </td>
+                                                </tr>
+                                                
+                                                <tr>
+                                                    <th scope="row"><?php _e('Redirect Headers', 'wp404-auto-redirect'); ?></th>
+                                                    <td>
+                                                        <fieldset>
+                                                            <legend class="screen-reader-text"><span><?php _e('Redirect Headers', 'wp404-auto-redirect'); ?></span></legend>
+                                                            <label for="wp404arsp_settings_method">
+                                                                <select name="wp404arsp_settings[method]" id="wp404arsp_settings_method">
+                                                                    <option value="301" <?php if($settings['method'] == 301) echo "selected"; ?>>301 method</option>
+                                                                    <option value="302" <?php if($settings['method'] == 302) echo "selected"; ?>>302 method</option>
+                                                                </select>
+                                                            </label>
+                                                        </fieldset>
+                                                        <p class="description"><?php _e('Learn more about <a href="https://en.wikipedia.org/wiki/List_of_HTTP_status_codes" target="_blank">HTTP headers & redirections</a>.', 'wp404-auto-redirect'); ?></p>
+                                                    </td>
+                                                </tr>
+                                                
+                                                <tr>
+                                                    <th scope="row"><?php _e('Plugin Priority', 'wp404-auto-redirect'); ?></th>
+                                                    <td>
+                                                        <fieldset>
+                                                            <legend class="screen-reader-text"><span><?php _e('Plugin Priority', 'wp404-auto-redirect'); ?></span></legend>
+                                                            <label for="wp404arsp_settings_priority">
+                                                                <input 
+                                                                    type="number" 
+                                                                    name="wp404arsp_settings[priority]" 
+                                                                    id="wp404arsp_settings_priority" 
+                                                                    value="<?php echo isset($settings['priority']) ? $settings['priority'] : '999'; ?>" 
+                                                                    required 
+                                                                    />
+                                                            </label>
+                                                        </fieldset>
+                                                        <p class="description"><?php _e('Advanced users only. Default: <code>999</code>', 'wp404-auto-redirect'); ?></p>
+                                                    </td>
+                                                </tr>
+                                                
+                                            </tbody>
+                                        </table>
+                                        
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Tab: Post Types -->
+                            <div class="nav-tab-panel" id="post-types">
+                            
+                                <div class="postbox">
+                                    <div class="inside">
+                                        <table class="form-table">
+                                            <tbody>
+                                            
+                                                <tr>
+                                                    <th scope="row"><?php _e('Exclude Post Meta', 'wp404-auto-redirect'); ?></th>
+                                                    <td>
+                                                        <fieldset>
+                                                            <legend class="screen-reader-text"><span><?php _e('Exclude Post Meta', 'wp404-auto-redirect'); ?></span></legend>
+                                                            <label for="wp404arsp_settings_rules_redirection_exclude_post_meta">
+                                                                <input 
+                                                                    name="wp404arsp_settings[rules][redirection][exclude][post_meta]" 
+                                                                    id="wp404arsp_settings_rules_redirection_exclude_post_meta" 
+                                                                    type="checkbox" 
+                                                                    value="1" 
+                                                                    <?php checked(1, $settings['rules']['redirection']['exclude']['post_meta'], true); ?>
+                                                                    />
+                                                                <?php _e('Enable', 'wp404-auto-redirect'); ?>
+                                                            </label>
+                                                        </fieldset>
+                                                        <p class="description"><?php _e('Exclude posts with the post meta: <code>wp404arsp_no_redirect = 1</code> from possible redirections.', 'wp404-auto-redirect'); ?></p>
+                                                    </td>
+                                                </tr>
+                                                
+                                                <tr>
+                                                    <th scope="row"><?php _e('Exclude Post Type(s)', 'wp404-auto-redirect'); ?></th>
+                                                    <td>
+                                                        <fieldset>
+                                                            <legend class="screen-reader-text"><span><?php _e('Exclude Post Type(s)', 'wp404-auto-redirect'); ?></span></legend>
+                                                            <div id="wp404arsp_settings_rules_redirection_exclude_post_types">
+                                                                <?php foreach(get_post_types(array('public' => true), 'objects') as $post_type) { ?>
+                                                                    <?php 
+                                                                    $checked = '';
+                                                                    if( 
+                                                                        isset($settings['rules']['redirection']['exclude']['post_types']) && 
+                                                                        is_array($settings['rules']['redirection']['exclude']['post_types']) && 
+                                                                        in_array($post_type->name, $settings['rules']['redirection']['exclude']['post_types'])
+                                                                    )
+                                                                        $checked = 'checked="checked"'; ?>
+                                                                    <div><input type="checkbox" name="wp404arsp_settings[rules][redirection][exclude][post_types][]" id="wp404arsp_settings_rules_redirection_exclude_post_types_<?php echo $post_type->name; ?>" value="<?php echo $post_type->name; ?>" <?php echo $checked; ?> />
+                                                                    <label for="wp404arsp_settings_rules_redirection_exclude_post_types_<?php echo $post_type->name; ?>"><?php echo $post_type->label; ?></label></div>
+                                                                <?php } ?>
+                                                            </div>
+                                                        </fieldset>
+                                                        <p class="description"><?php _e('Exclude one or multiple post types from possible redirections.', 'wp404-auto-redirect'); ?></p>
+                                                    </td>
+                                                </tr>
+                                                
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                                
+                            </div>
+                            
+                            <!-- Tab: Taxonomies -->
+                            <div class="nav-tab-panel" id="taxonomies">
+                            
+                                <div class="postbox">
+                                    <div class="inside">
+                                        <table class="form-table">
+                                            <tbody>
+                                            
+                                                <tr>
+                                                    <th scope="row"><?php _e('Disable Taxonomy Redirection', 'wp404-auto-redirect'); ?></th>
+                                                    <td>
+                                                        <fieldset>
+                                                            <legend class="screen-reader-text"><span><?php _e('Disable Taxonomy Redirection', 'wp404-auto-redirect'); ?></span></legend>
+                                                            <label for="wp404arsp_settings_rules_redirection_disable_taxonomies">
+                                                                <input 
+                                                                    name="wp404arsp_settings[rules][redirection][disable][taxonomies]" 
+                                                                    id="wp404arsp_settings_rules_redirection_disable_taxonomies" 
+                                                                    type="checkbox" 
+                                                                    value="1" 
+                                                                    <?php checked(1, $settings['rules']['redirection']['disable']['taxonomies'], true); ?>
+                                                                    />
+                                                                <?php _e('Disable', 'wp404-auto-redirect'); ?>
+                                                            </label>
+                                                        </fieldset>
+                                                        <p class="description"><?php _e('Never redirect to terms archives.', 'wp404-auto-redirect'); ?></p>
+                                                    </td>
+                                                </tr>
+                                            
+                                                <tr class="wp404arsp_settings_taxonomies">
+                                                    <th scope="row"><?php _e('Exclude Term Meta', 'wp404-auto-redirect'); ?></th>
+                                                    <td>
+                                                        <fieldset>
+                                                            <legend class="screen-reader-text"><span><?php _e('Exclude Term Meta', 'wp404-auto-redirect'); ?></span></legend>
+                                                            <label for="wp404arsp_settings_rules_redirection_exclude_term_meta">
+                                                                <input 
+                                                                    name="wp404arsp_settings[rules][redirection][exclude][term_meta]" 
+                                                                    id="wp404arsp_settings_rules_redirection_exclude_term_meta" 
+                                                                    type="checkbox" 
+                                                                    value="1" 
+                                                                    <?php checked(1, $settings['rules']['redirection']['exclude']['term_meta'], true); ?>
+                                                                    />
+                                                                <?php _e('Enable', 'wp404-auto-redirect'); ?>
+                                                            </label>
+                                                        </fieldset>
+                                                        <p class="description"><?php _e('Exclude terms with the term meta: <code>wp404arsp_no_redirect = 1</code> from possible redirections.', 'wp404-auto-redirect'); ?></p>
+                                                    </td>
+                                                </tr>
+                                                
+                                                <tr class="wp404arsp_settings_taxonomies">
+                                                    <th scope="row"><?php _e('Exclude Taxonomie(s)', 'wp404-auto-redirect'); ?></th>
+                                                    <td>
+                                                        <fieldset>
+                                                            <legend class="screen-reader-text"><span><?php _e('Exclude Taxonomie(s)', 'wp404-auto-redirect'); ?></span></legend>
+                                                            <div id="wp404arsp_settings_rules_redirection_exclude_taxonomies">
+                                                                <?php foreach(get_taxonomies(array('public' => true), 'objects') as $taxonomy) { ?>
+                                                                    <?php 
+                                                                    $checked = '';
+                                                                    if( 
+                                                                        isset($settings['rules']['redirection']['exclude']['taxonomies']) && 
+                                                                        is_array($settings['rules']['redirection']['exclude']['taxonomies']) && 
+                                                                        in_array($taxonomy->name, $settings['rules']['redirection']['exclude']['taxonomies'])
+                                                                    )
+                                                                        $checked = 'checked="checked"'; ?>
+                                                                    <div><input type="checkbox" name="wp404arsp_settings[rules][redirection][exclude][taxonomies][]" id="wp404arsp_settings_rules_redirection_exclude_taxonomies_<?php echo $taxonomy->name; ?>" value="<?php echo $taxonomy->name; ?>" <?php echo $checked; ?> />
+                                                                    <label for="wp404arsp_settings_rules_redirection_exclude_taxonomies_<?php echo $taxonomy->name; ?>"><?php echo $taxonomy->label; ?></label></div>
+                                                                <?php } ?>
+                                                            </div>
+                                                        </fieldset>
+                                                        <p class="description"><?php _e('Exclude one or multiple taxonomies from possible redirections.', 'wp404-auto-redirect'); ?></p>
+                                                    </td>
+                                                </tr>
+                                                
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                                
+                            </div>
+                            
+                            <!-- Tab: Preview -->
+                            <div class="nav-tab-panel" id="preview">
+                            
+                                <div id="wp404arsp_settings_redirection_preview">
+                                    <div class="postbox">
+                                        <div class="inside">
+                                            <table class="form-table">
+                                                <tbody>
+                                                
+                                                    <tr>
+                                                        <th scope="row"><?php echo home_url(); ?></th>
+                                                        <td>
+                                                            <input class="request" type="text" value="/example-url" />
+                                                            <p class="description"><?php _e('Enter the URL you would like to test, starting with <code>/</code>.', 'wp404-auto-redirect'); ?></p>
+                                                            
+                                                            <p class="submit">
+                                                                <?php submit_button(__('Preview URL', 'wp404-auto-redirect'), 'secondary', '', false); ?>
+                                                                <span class="loading spinner"></span>
+                                                            </p>
+                                                        </td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+
+                                            <div class="results"></div>
+                                            
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                            </div>
+                            
+                        </div>
+                        
+                        <div class="postbox">
+                            <div class="inside">
+                                <p class="submit">
+                                    <?php submit_button(__('Save Settings', 'wp404-auto-redirect'), 'primary', '', false); ?>
+                                </p>
+                            </div>
+                        </div>
+                        
+                    </form>
 					
 				</div>
 
@@ -200,13 +359,13 @@ function wp404arsp_admin_page_html(){
 							<div class="inside">
 								<img src="<?php echo plugins_url('assets/logo.png', __FILE__); ?>" class="logo" />
 
-								<p>Found a bug? Need help? Head over the <a href="https://wordpress.org/plugins/wp-404-auto-redirect-to-similar-post/" target="_blank">official plugin page</a>.</p>
+								<p><?php _e('Found a bug? Need help? Head over the <a href="https://wordpress.org/plugins/wp-404-auto-redirect-to-similar-post/" target="_blank">official plugin page</a>.', 'wp404-auto-redirect'); ?></p>
 								
 								<hr />
 								
-								<p>Enjoying this plugin? Please rate it. It's always much appreciated!</p>
+								<p><?php _e('Enjoying this plugin? Please rate it. It\'s always much appreciated!', 'wp404-auto-redirect'); ?></p>
 								<p>
-									<a href="https://wordpress.org/support/plugin/wp-404-auto-redirect-to-similar-post/reviews/#new-post" target="_blank" class="button">Rate the plugin</a>
+									<a href="https://wordpress.org/support/plugin/wp-404-auto-redirect-to-similar-post/reviews/#new-post" target="_blank" class="button"><?php _e('Rate the plugin', 'wp404-auto-redirect'); ?></a>
 								</p>
 							</div>
 							
@@ -221,28 +380,38 @@ function wp404arsp_admin_page_html(){
 	</div>
 <?php }
 
-add_action('template_redirect', 'wp404arsp_init', 999);
+$wp404arsp_settings = get_option('wp404arsp_settings');
+$wp404arsp_priority = isset($wp404arsp_settings['priority']) ? $wp404arsp_settings['priority'] : 999;
+
+add_action('template_redirect', 'wp404arsp_init', $wp404arsp_priority);
 function wp404arsp_init(){
-	if( 
-        !is_404() || 
-        wp_doing_ajax() || 
-        is_admin() || 
-        ( !isset($_SERVER['REQUEST_URI']) || empty($_SERVER['REQUEST_URI']) ) ||
-        ( isset($_SERVER['SCRIPT_URI']) && !empty($_SERVER['SCRIPT_URI']) && $_SERVER['SCRIPT_URI'] == admin_url('admin-ajax.php') ) || 
-        ( isset($_SERVER['HTTP_X_REQUESTED_WITH']) && !empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) == 'xmlhttprequest' )
-    )
-	return;
+    if(!is_404())
+        return;
+    
+    if(wp_doing_ajax())
+        return;
+    
+    if(is_admin())
+        return;
+    
+    if(!isset($_SERVER['REQUEST_URI']) || empty($_SERVER['REQUEST_URI']))
+        return;
+    
+    if(isset($_SERVER['SCRIPT_URI']) && !empty($_SERVER['SCRIPT_URI']) && $_SERVER['SCRIPT_URI'] == admin_url('admin-ajax.php'))
+        return;
+    
+    if(isset($_SERVER['HTTP_X_REQUESTED_WITH']) && !empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) == 'xmlhttprequest')
+        return;
 	
+    
 	wp404arsp_request($_SERVER['REQUEST_URI']);
 }
 
 function wp404arsp_request($request, $preview = false){
 	
-	$query 						= array();
-	$query['request']['full'] 	= urldecode(htmlspecialchars($request));
-	
-	if($preview)
-		$query['preview'] = true;
+	$query = array();
+	$query['request']['full'] = urldecode(htmlspecialchars($request));
+	$query['preview'] = $preview;
 	
 	if(preg_match('#/(?<slug>page|paged)/(?<page>[0-9]+)/?$#i', $request, $pagination)){
 		$request_no_pagination = str_replace($pagination[0], '', $request);
@@ -265,21 +434,22 @@ function wp404arsp_request($request, $preview = false){
 	
 	// Pagination found, try the URL without pagination
 	if(!empty($query['request']['pagination']))
-		return wp404arsp_redirect(array_merge( $query, array(
-															'url' => home_url() . $request_no_pagination,
-															'why'	=> "Pagination found in the requested URL. Trying to reach same URL without pagination."
-															)) 
-								);
+		return wp404arsp_redirect(
+            array_merge($query, array(
+                'url' => home_url() . $request_no_pagination,
+                'why' => "Pagination found in the requested URL. Trying to reach same URL without pagination."
+            ))
+        );
 	
 	wp404arsp_setup($query);
 
 }
 
 function wp404arsp_setup($query){
-	
 	if(!isset($query['request']['full']) || empty($query['request']['full']))
 		return;
-	
+    
+    $settings = wp404arsp_get_settings();
 	$query['process']['request'] = $query['request']['full'];
 	
 	global $wp_query;
@@ -306,23 +476,32 @@ function wp404arsp_setup($query){
 		$query['process']['keywords']['explode'][] = $keyword;
 	}
 	$query['process']['keywords']['explode'] = array_reverse($query['process']['keywords']['explode']);
-
-	return wp404arsp_redirect(wp404arsp_search($query));
-	
+    
+    $args = wp404arsp_search($query, $settings);
+	return wp404arsp_redirect($args, $settings);
 }
 
-function wp404arsp_search($query){
-	
+function wp404arsp_search($query, $settings){
+
 	// Direct
-    if( ($get_post_types = wp404arsp_get_post_types('names')) && !empty($get_post_types) ){
+    if(($get_post_types = wp404arsp_get_post_types('names')) && !empty($get_post_types)){
         foreach($get_post_types as $post_type){
-            if($post = get_page_by_path($query['process']['keywords']['explode'][0], 'object', $post_type))
-                return array_merge( $query, array(
-                                            'score' => 'direct', 
-                                            'id' 	=> (int)$post->ID, 
-                                            'url' 	=> get_permalink((int)$post->ID),
-                                            'why'	=> "Part of the requested URL already exist as post of the post_type <strong>" . get_post_type((int)$post->ID) . "</strong>"
-                                ));
+            if(!$post = get_page_by_path($query['process']['keywords']['explode'][0], 'object', $post_type))
+                continue;
+            
+            if(get_post_status($post->ID) != 'publish')
+                break;
+            
+            if($settings['rules']['redirection']['exclude']['post_meta'] && get_post_meta($post->ID, 'wp404arsp_no_redirect', true) == '1')
+                break;
+            
+            return array_merge($query, array(
+                'score' => 'direct', 
+                'id' 	=> (int)$post->ID, 
+                'url' 	=> get_permalink((int)$post->ID),
+                'why'	=> "Part of the requested URL already exist as post of the post_type <strong>" . get_post_type((int)$post->ID) . "</strong>"
+            ));
+
         }
     }
 	
@@ -332,44 +511,45 @@ function wp404arsp_search($query){
 	
 		// Term
 		if(empty($sql['result']) || $sql['result']['score'] < 1){
+            if($settings['rules']['redirection']['disable']['taxonomies'])
+                return array_merge($query, array(
+                    'why' => "Nothing similar found matching the requested URL."
+                ));
+                
 			$sql = wp404arsp_search_sql(array('keywords' => $keywords, 'mode' => 'term'));
 			
 			if(empty($sql['result']) || $sql['result']['score'] < 1)
-				return array_merge( $query, array(
-											'why'	=> "Nothing similar found matching the requested URL."
-									)
-				);
+				return array_merge($query, array(
+                    'why' => "Nothing similar found matching the requested URL."
+                ));
 			
-			return array_merge( $query, array(
-												'score' => $sql['result']['score'], 
-												'id' 	=> (int)$sql['result']['term_id'], 
-												'url' 	=> get_term_link((int)$sql['result']['term_id']),
-												'why'	=> "No similar post found, but a similar <strong>term</strong> was found."
-										)
-			);
+			return array_merge($query, array(
+                'score' => $sql['result']['score'], 
+                'id' 	=> (int)$sql['result']['term_id'], 
+                'url' 	=> get_term_link((int)$sql['result']['term_id']),
+                'why'	=> "No similar post found, but a similar <strong>term</strong> was found."
+            ));
 		}
 		
 		// Post
-		$return = array_merge( $query, array(
-											'score' => $sql['result']['score'], 
-											'id' 	=> (int)$sql['result']['ID'], 
-											'url' 	=> get_permalink((int)$sql['result']['ID']),
-											'why'	=> "Similar post of post_type <strong>" . get_post_type((int)$sql['result']['ID']) . "</strong> was found."
-									)
-		);
+		$return = array_merge($query, array(
+            'score' => $sql['result']['score'], 
+            'id' 	=> (int)$sql['result']['ID'], 
+            'url' 	=> get_permalink((int)$sql['result']['ID']),
+            'why'	=> "Similar post of post_type <strong>" . get_post_type((int)$sql['result']['ID']) . "</strong> was found."
+        ));
 
 		// Post: If Post Type found, check other post types & compare score
 		if(isset($query['process']['post_type']) && !empty($query['process']['post_type'])){
 			
 			$sql = wp404arsp_search_sql(array('keywords' => $keywords, 'post_type' => $query['process']['post_type']));
 			if(!empty($sql['result']) && $sql['result']['score'] >= 1 && $sql['result']['score'] >= $return['score']){
-				$return = array_merge( $query, array(
-											'score' => $sql['result']['score'], 
-											'id' 	=> (int)$sql['result']['ID'], 
-											'url' 	=> get_permalink((int)$sql['result']['ID']),
-											'why'	=> "Similar post of post_type <strong>" . $query['process']['post_type'] . "</strong> was found."
-									)
-				);
+				$return = array_merge($query, array(
+                    'score' => $sql['result']['score'], 
+                    'id' 	=> (int)$sql['result']['ID'], 
+                    'url' 	=> get_permalink((int)$sql['result']['ID']),
+                    'why'	=> "Similar post of post_type <strong>" . $query['process']['post_type'] . "</strong> was found."
+                ));
 				
 			}else{
 				$return['why'] = "Post of post_type <strong>" . $query['process']['post_type'] . "</strong> was found, but the highest score was found within the post_type <strong>" . get_post_type($return['id']) . "</strong>";
@@ -382,32 +562,58 @@ function wp404arsp_search($query){
 	
 }
 
-function wp404arsp_redirect($args){
-	$settings   = wp404arsp_get_settings();
-	$method     = $settings['method'];
-	$fallback 	= $settings['fallback']['type'] != 'disabled' ? $settings['fallback']['url'] : false;
+function wp404arsp_redirect($args, $settings){
+    $args = apply_filters('wp404arsp/redirect', $args, $settings);
 	
-	if( is_user_logged_in() && current_user_can('manage_options') && ($settings['debug'] || (isset($args['preview']) && $args['preview'])) )
+	if(is_user_logged_in() && current_user_can('administrator') && ($settings['debug'] || (isset($args['preview']) && $args['preview'])))
 		return wp404arsp_debug($args);
-	
-	if(isset($args['url']) && !empty($args['url'])){
-		wp_redirect($args['url'], $method);
-        exit;
-    }
 
-	if($fallback){
-		wp_redirect($fallback, $method);
-        exit;
-    }
-	
+    wp404arsp_redirect_to($args, $settings);
+    
 	return;
-	
+}
+
+function wp404arsp_redirect_to($args, $settings){
+    // Copy/paste from legacy WP_Redirect function()
+    // File: wp-includes/pluggable.php
+    // Added: WP404ARSP header & exit;
+    
+    global $is_IIS;
+    
+    $status     = $settings['method'];
+	$fallback 	= $settings['fallback']['type'] != 'disabled' ? $settings['fallback']['url'] : false;
+    
+    if((!isset($args['url']) || empty($args['url'])) && !$fallback)
+        return;
+    
+    $location = $fallback;
+    
+    if(isset($args['url']) && !empty($args['url']))
+        $location = $args['url'];
+ 
+    $location = apply_filters('wp_redirect', $location, $status);
+    $status = apply_filters('wp_redirect_status', $status, $location);
+ 
+    if(!$location)
+        return false;
+ 
+    $location = wp_sanitize_redirect($location);
+ 
+    if(!$is_IIS && PHP_SAPI != 'cgi-fcgi')
+        status_header($status);
+ 
+    header("Location: $location", true, $status);
+    header('WP-404-Auto-Redirect: true');
+    
+    do_action('wp404arsp/after_redirect', $args, $settings);
+    
+    exit;
 }
 
 function wp404arsp_debug($args){
 	$settings   = wp404arsp_get_settings();
 	$method     = $settings['method'];
-    $fallback    = $settings['fallback']['type'] != 'disabled' ? $settings['fallback']['url'] : false;
+    $fallback   = $settings['fallback']['type'] != 'disabled' ? $settings['fallback']['url'] : false;
 	
 	$title = '';
 	if(isset($args['url']) && !empty($args['url'])){
@@ -443,16 +649,19 @@ Details: <?php echo $args['why']; ?></pre>
 		<pre><?php print_r($args); ?></pre>
 	</div>
 	
-	<?php echo ob_get_clean(); exit; 
+	<?php 
+    echo ob_get_clean();
+    exit; 
 }
 
 function wp404arsp_search_sql($args = array()){
 	global $wpdb;
-    $settings   = wp404arsp_get_settings();
-	$args       = wp_parse_args($args, array(
-										'keywords' 	=> null,
-										'mode' 		=> null,
-										'post_type' => null,
+    
+    $settings = wp404arsp_get_settings();
+	$args = wp_parse_args($args, array(
+        'keywords' 	=> null,
+        'mode' 		=> null,
+        'post_type' => null,
 	));
 	
 	if(empty($args['mode']) || !empty($args['post_type'])){
@@ -463,16 +672,26 @@ function wp404arsp_search_sql($args = array()){
 			if(INSTR(LCASE(p.post_name), '" . $k . "'), 1, 0) + ";
 		}
 
-		$sql .= "0 as score FROM " . $wpdb->posts . " AS p 
-		WHERE p.post_status = 'publish' AND ";
-				
+		$sql .= "0 AS score FROM " . $wpdb->posts . " AS p";
+        
+            if($settings['rules']['redirection']['exclude']['post_meta']){
+                $sql .= "
+                INNER JOIN " . $wpdb->postmeta . " AS pm ON(p.ID = pm.post_id)
+                WHERE p.post_status = 'publish' AND (pm.meta_key = 'wp404arsp_no_redirect' AND pm.meta_value != '1') AND ";
+                
+            }else{
+                $sql .= "
+                WHERE p.post_status = 'publish' AND ";
+                
+            }
+			
 			if(!empty($args['post_type'])){
 				$sql .= "
 				p.post_type = '" . $args['post_type'] . "'";
 				
 			}else{
 
-                if( ($get_post_types = wp404arsp_get_post_types('names')) && !empty($get_post_types) ){
+                if(($get_post_types = wp404arsp_get_post_types('names')) && !empty($get_post_types)){
                     foreach($get_post_types as $pt){
                         $post_types[] = "
                         p.post_type = '" . $pt . "'";
@@ -495,26 +714,50 @@ function wp404arsp_search_sql($args = array()){
 		}
 
 		$sql .= "
-		0 as score FROM " . $wpdb->terms . " AS t ORDER BY score DESC LIMIT 1";
+		0 AS score FROM " . $wpdb->terms . " AS t";
+        
+        $sql .= "
+        INNER JOIN " . $wpdb->term_taxonomy . " AS tt ON(t.term_id = tt.term_id)";
+        
+        if($settings['rules']['redirection']['exclude']['term_meta']){
+            $sql .= "
+            INNER JOIN " . $wpdb->termmeta . " AS tm ON(t.term_id = tm.term_id)";
+        }
+        
+        if(($get_taxonomies = wp404arsp_get_taxonomies('names')) && !empty($get_taxonomies)){
+            foreach($get_taxonomies as $tax){
+                $taxonomies[] = "
+                tt.taxonomy = '" . $tax . "'";
+            }
+            $sql .= '
+            WHERE (' . implode(' OR ', $taxonomies) . ')';
+            
+            if($settings['rules']['redirection']['exclude']['term_meta']){
+                $sql .= "
+                AND (tm.meta_key = 'wp404arsp_no_redirect' AND tm.meta_value != '1')";
+            }
+        }
+        
+        $sql .= "
+        ORDER BY score DESC LIMIT 1";
 		
 	}
 	
 	return array(
-				'result' 	=> $wpdb->get_row($sql, 'ARRAY_A'),
-				'dump'		=> $sql
-			);
+        'result' => $wpdb->get_row($sql, 'ARRAY_A'),
+        'dump' => $sql
+    );
 }
 
-function wp404arsp_ajax_test() {
-	if( !defined('DOING_AJAX') || !DOING_AJAX || !isset($_POST['action']) || !current_user_can('manage_options') ) 
+add_action('wp_ajax_wp404arsp_ajax_preview', 'wp404arsp_ajax_preview');
+function wp404arsp_ajax_preview() {
+	if(!current_user_can('administrator'))
 		return;
 	
 	$request = $_POST['request'];
 	wp404arsp_request($request, true);
-	die();
-	
+	wp_die();
 }
-add_action('wp_ajax_wp404arsp_ajax_test', 'wp404arsp_ajax_test');
 
 function wp404arsp_sanitize($input){
 	return sanitize_title(str_replace(array('_', '/'), '-', $input));
@@ -522,47 +765,52 @@ function wp404arsp_sanitize($input){
 
 function wp404arsp_get_settings(){
     $option = get_option('wp404arsp_settings');
-	$return = wp404arsp_wp_parse_args_recursive($option, 
-						array(
-							'debug' 	    => null,
-							'logs' 		    => null,
-                            'fallback'       => array(
-                                'type'      => 'home',
-                                'url'       => home_url(),
-                                'home_url'  => home_url(),
-                            ),
-                            'rules'       => array(
-                                'redirection'   => array(
-                                    'exclude'   => array(
-                                        'post_types' => array(),
-                                    ),
-                                ),
-                            ),
-							'method' 	    => 301
-						)
-	);
+	$return = wp404arsp_wp_parse_args_recursive($option, array(
+        'debug'     => null,
+        'logs'      => null,
+        'method'    => 301,
+        'fallback'  => array(
+            'type'      => 'home',
+            'url'       => home_url(),
+            'home_url'  => home_url(),
+        ),
+        'rules'     => array(
+            'redirection'   => array(
+                'exclude'   => array(
+                    'post_types'    => array(),
+                    'post_meta'     => null,
+                    'taxonomies'    => array(),
+                    'term_meta'     => null,
+                ),
+                'disable'   => array(
+                    'taxonomies'    => null
+                )
+            ),
+        )
+    ));
     
     if($return['fallback']['type'] == 'home')
         $return['fallback']['url'] = home_url();
     
-    if(((int)$return['method'] !== 301) || ((int)$return['method'] !== 302))
+    if(((int)$return['method'] != 301) && ((int)$return['method'] != 302))
         $return['method'] = 301;
     
-    return $return;
-    
+    return apply_filters('wp404arsp/settings', $return);
 }
 
 function wp404arsp_wp_parse_args_recursive(&$a, $b){
     $a = (array) $a;
     $b = (array) $b;
     $result = $b;
-    foreach ( $a as $k => &$v ) {
-        if ( is_array( $v ) && isset( $result[ $k ] ) ) {
-            $result[ $k ] = wp404arsp_wp_parse_args_recursive( $v, $result[ $k ] );
-        } else {
-            $result[ $k ] = $v;
+    
+    foreach($a as $k => &$v){
+        if(is_array($v) && isset($result[$k])){
+            $result[$k] = wp404arsp_wp_parse_args_recursive($v, $result[$k]);
+        }else{
+            $result[$k] = $v;
         }
     }
+    
     return $result;
 }
 
@@ -588,6 +836,30 @@ function wp404arsp_get_post_types($type = 'names'){
     }
     
     return $filtered_post_types;
+}
+
+function wp404arsp_get_taxonomies($type = 'names'){
+    $settings = wp404arsp_get_settings();
+    $get_taxonomies = get_taxonomies(array('public' => true), $type);
+    
+    // No exclude
+    if( !isset($settings['rules']['redirection']['exclude']['taxonomies']) || !is_array($settings['rules']['redirection']['exclude']['taxonomies']) || empty($settings['rules']['redirection']['exclude']['taxonomies']) )
+        return $get_taxonomies;
+    
+    // Exclude
+    $filtered_taxonomies = array();
+    foreach($get_taxonomies as $taxonomy){
+        $search = $taxonomy;
+        if($type == 'objects')
+            $search = $taxonomy->name;
+        
+        if(in_array($search, $settings['rules']['redirection']['exclude']['taxonomies']))
+            continue;
+        
+        $filtered_taxonomies[] = $search;
+    }
+    
+    return $filtered_taxonomies;
 }
 
 function wp404arsp_remove_stop_words($input){
