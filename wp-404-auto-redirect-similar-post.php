@@ -3,7 +3,7 @@
  * Plugin Name: WP 404 Auto Redirect to Similar Post
  * Description: Automatically Redirect any 404 to a Similar Post based on the Title, Post Type, Category & Taxonomy using 301 Redirects!
  * Author: 		hwk-fr
- * Version: 	0.9
+ * Version: 	0.9.0.1
  * Author URI: 	http://hwk.fr
  */
 
@@ -562,7 +562,10 @@ function wp404arsp_search($query, $settings){
 	
 }
 
-function wp404arsp_redirect($args, $settings){
+function wp404arsp_redirect($args, $settings = false){
+    if(!$settings)
+        $settings = wp404arsp_get_settings();
+    
     $args = apply_filters('wp404arsp/redirect', $args, $settings);
 	
 	if(is_user_logged_in() && current_user_can('administrator') && ($settings['debug'] || (isset($args['preview']) && $args['preview'])))

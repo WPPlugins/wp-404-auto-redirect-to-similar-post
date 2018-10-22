@@ -4,7 +4,7 @@ Donate link: https://hwk.fr/
 Tags: SEO, 404, Redirect, 301, Similar, Related, Search, Broken Link, Webmaster Tools, Google
 Requires at least: 4.0
 Tested up to: 4.9.1
-Stable tag: 0.9
+Stable tag: 0.9.0.1
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -76,6 +76,9 @@ They talk about it! :)
 5. Front: Debug Console
 
 == Changelog ==
+
+= 0.9.0.1 =
+* Fix: Paged request redirection "Uncaught Argument" error
 
 = 0.9 =
 * Fix: 302 headers option would not save
