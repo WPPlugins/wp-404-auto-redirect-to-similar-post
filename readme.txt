@@ -3,8 +3,8 @@ Contributors: hwk-fr
 Donate link: https://hwk.fr/
 Tags: SEO, 404, Redirect, 301, Similar, Related, Search, Broken Link, Webmaster Tools, Google
 Requires at least: 4.0
-Tested up to: 4.9.1
-Stable tag: 0.9.0.1
+Tested up to: 4.9.8
+Stable tag: 0.9.0.2
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -14,20 +14,28 @@ Automatically Redirect any 404 to a Similar Post based on the Requested URL Titl
 
 Welcome to WP 404 Auto Redirect to Similar Post!
 
-This plugin automatically redirect all your 404 requests to similar posts based on Title & Post Types. If nothing similar is found, it will redirect to the homepage.
+This plugin automatically redirect all your 404 requests to similar posts based on Title, Post Types & Taxonomies. If nothing similar is found, it will redirect visitors to the homepage or a custom URL.
 
 = Features: =
 
 * Automatically detect any 404.
-* Automatically search a similar post based on the Title, Post Type, Category & Taxonomy.
-* If nothing similar is found, choose your Fallback Behavior: Redirection or Default 404.
-* Choose the redirection HTTP header status: 301 / 302.
+* Automatically search a similar post based on multiple factors:
+    * Title
+    * Potential Post Type
+    * Potential Taxonomy
+* If nothing similar is found, set your Fallback Behavior:
+    * Redirect to homepage
+    * Redirect to a custom URL
+    * Display the default 404 page
+* Choose the redirection HTTP header status:
+    * 301 headers
+    * 302 headers
 * Exclude one or multiple post types from possible redirections.
 * Exclude one or multiple taxonomies from possible redirections.
 * Exclude one or multiple posts based on a custom post meta.
 * Exclude one or multiple terms based on a custom term meta.
-* Administrators: Display the Debug Console instead of being redirected.
-* Preview possible results directly from the administration panel.
+* Display the Debug Console instead of being redirected (Admin).
+* Preview possible redirection from the administration panel.
 
 = But Also: =
 
@@ -58,6 +66,106 @@ They talk about it! :)
 * [The Ultimate Guide to Starting a Travel Blog](https://www.littlemissgemtravels.com/ultimate-guide-to-starting-a-travel-blog/)
 * [80  Best WordPress Plugins for 2018](https://sayoho.com/80-best-wordpress-plugins-for-2018/)
 
+== Frequently Asked Questions ==
+
+= Hooks: Filters & Actions =
+
+**Note:** If you don't know about filters & actions, please read the official [WordPress Plugin API](https://codex.wordpress.org/Plugin_API).
+
+**Filter: wp404arsp/init**
+
+This filter is applied at the initialization of the plugin, in the `template_redirect` action.
+
+By default, `$init = true` which means that the plugin will take action when a 404 is about to be displayed. If is set to `false`, then le plugin will stop it's initialization.
+
+The second argument: `$request_uri` is the requested URI sent to the browser.
+
+Returning `$init` as a boolean is **mandatory**.
+
+Usage example:
+`
+add_filter('wp404arsp/init', 'my_404_no_init', 10, 2);
+function my_404_no_init($init, $request_uri){
+    if($request_uri == 'https://www.my-website.com/custom-page')
+        $init = false;
+        
+    return $init;
+}
+`
+
+**Filter: wp404arsp/redirect**
+
+This filter is applied right before the plugin sends a redirection. You can use it to set a custom behavior depending on multiple factors. 
+
+The array's key `$args['url']` will be used as the redirection's URI. 
+
+If the key `$args['url']` is set to `false`, the plugin's fallback behavior will be bypassed and the default 404 page will be displayed.
+
+The second argument: `$settings` is an array of the plugin's settings.
+
+Returning an `$args` array is **mandatory**.
+
+Args array structure:
+`
+Array(
+    [request] => Array(
+            [full] => /this-is-404-page
+            [dirname] => 
+            [filename] => this-is-404-page
+            [extension] => 
+        )
+
+    [preview] => 
+    [process] => Array(
+            [request] => /this-is-404-page
+            [keywords] => Array
+                (
+                    [sanitized] => this-is-404-page
+                    [explode] => Array
+                        (
+                            [0] => this-is-404-page
+                        )
+
+                )
+
+        )
+
+    [why] => Nothing similar found matching the requested URL.
+    [url] => https://www.my-website.com
+)
+`
+
+Usage example:
+`
+add_filter('wp404arsp/redirect', 'my_404_redirect', 10, 2);
+function my_404_redirect($args, $settings){
+    if($args['request']['full'] == '/this-is-404-page')
+        $args['url'] = 'https://www.my-website.com/an-another-fallback-page';
+        
+    return $args;
+}
+`
+
+**Action: wp404arsp/after_redirect**
+
+This action is called right after a redirection is sent to the browser. You can use it to perform custom actions.
+
+Usage example:
+`
+add_action('wp404arsp/after_redirect', 'my_404_after_redirect', 10, 2);
+function my_404_after_redirect($args, $settings){
+    // Send me an e-mail
+    wp_mail(
+        'my@email.com', 
+        'WP 404 Auto Redirect: New redirection', 
+        'Hi! New redirection from ' . $args['request']['full'] . ' to ' . $args['url'], 
+        array('Content-Type: text/html; charset=UTF-8')
+    );
+    
+    return;
+}
+`
+
 == Installation ==
 
 = Wordpress Install =
@@ -76,6 +184,14 @@ They talk about it! :)
 5. Front: Debug Console
 
 == Changelog ==
+
+= 0.9.0.2 =
+* Fix: Plugin priority set to 999 by debault
+* Added: New Filter available `('wp404arsp/init', $init, $request_uri)`
+* Added: Filters & Actions documentation
+* Added: Hooks tab documentation in Administration panel
+* Improvement: Plugin's page description
+* Removed: Unnecessary filter `('wp404arsp/settings', $settings)`
 
 = 0.9.0.1 =
 * Fix: Paged request redirection "Uncaught Argument" error

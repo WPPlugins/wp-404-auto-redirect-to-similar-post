@@ -3,7 +3,7 @@
  * Plugin Name: WP 404 Auto Redirect to Similar Post
  * Description: Automatically Redirect any 404 to a Similar Post based on the Title, Post Type, Category & Taxonomy using 301 Redirects!
  * Author: 		hwk-fr
- * Version: 	0.9.0.1
+ * Version: 	0.9.0.2
  * Author URI: 	http://hwk.fr
  */
 
@@ -42,6 +42,7 @@ function wp404arsp_admin_page_html(){
             <a href="#post-types" class="nav-tab"><?php _e('Post Types', 'wp404-auto-redirect'); ?></a>
             <a href="#taxonomies" class="nav-tab"><?php _e('Taxonomies', 'wp404-auto-redirect'); ?></a>
             <a href="#preview" class="nav-tab"><?php _e('Preview', 'wp404-auto-redirect'); ?></a>
+            <a href="#hooks" class="nav-tab"><?php _e('Hooks', 'wp404-auto-redirect'); ?></a>
         </h2>
 		
 		<div id="poststuff">
@@ -338,6 +339,104 @@ function wp404arsp_admin_page_html(){
                                 
                             </div>
                             
+                            <!-- Tab: Hooks -->
+                            <div class="nav-tab-panel" id="hooks">
+                            
+                                <div class="postbox">
+                                    <div class="inside">
+                                        <p><strong>Note:</strong> If you don't know about filters & actions, please read the official <a href="https://codex.wordpress.org/Plugin_API" target="_blank">WordPress Plugin API</a>.</p>
+
+                                        <h3>Filter: wp404arsp/init</h3>
+
+                                        <p>This filter is applied at the initialization of the plugin, in the <code>template_redirect</code> action. By default, <code>$init = true</code> which means that the plugin will take action when a 404 is about to be displayed. If is set to <code>false</code>, then le plugin will stop it's initialization. The second argument: <code>$request_uri</code> is the requested URI sent to the browser.</p>
+
+                                        <p>Returning <code>$init</code> as a boolean is <strong>mandatory</strong>.</p>
+
+                                        <p><strong>Usage example:</strong></p>
+<pre><code style="display:block; white-space:pre-wrap;">add_filter('wp404arsp/init', 'my_404_no_init', 10, 2);
+function my_404_no_init($init, $request_uri){
+    if($request_uri == 'https://www.my-website.com/custom-page')
+        $init = false;
+        
+    return $init;
+}</code></pre>
+                                    </div>
+                                </div>
+                                
+                                <div class="postbox">
+                                    <div class="inside">
+
+                                        <h3>Filter: wp404arsp/redirect</h3>
+
+                                        <p>This filter is applied right before the plugin sends a redirection. You can use it to set a custom behavior depending on multiple factors. The array's key <code>$args['url']</code> will be used as the redirection's URI. If the key <code>$args['url']</code> is set to <code>false</code>, the plugin's fallback behavior will be bypassed and the default 404 page will be displayed.
+
+                                        <p>The second argument: <code>$settings</code> is an array of the plugin's settings.</p>
+
+                                        <p>Returning an <code>$args</code> array is <strong>mandatory</strong>.</p>
+
+                                        <p><strong>Args array structure:</strong></p>
+<pre><code style="display:block; white-space:pre-wrap;">Array(
+    [request] => Array(
+            [full] => /this-is-404-page
+            [dirname] => 
+            [filename] => this-is-404-page
+            [extension] => 
+        )
+
+    [preview] => 
+    [process] => Array(
+            [request] => /this-is-404-page
+            [keywords] => Array
+                (
+                    [sanitized] => this-is-404-page
+                    [explode] => Array
+                        (
+                            [0] => this-is-404-page
+                        )
+
+                )
+
+        )
+
+    [why] => Nothing similar found matching the requested URL.
+    [url] => https://www.my-website.com
+)</code></pre>
+                                        <p><strong>Usage example:</strong></p>
+<pre><code style="display:block; white-space:pre-wrap;">add_filter('wp404arsp/redirect', 'my_404_redirect', 10, 2);
+function my_404_redirect($args, $settings){
+    if($args['request']['full'] == '/this-is-404-page')
+        $args['url'] = 'https://www.my-website.com/an-another-fallback-page';
+        
+    return $args;
+}</code></pre>
+                                    </div>
+                                </div>
+                                
+                                <div class="postbox">
+                                    <div class="inside">
+
+                                        <h3>Action: wp404arsp/after_redirect</h3>
+
+                                        <p>This action is called right after a redirection is sent to the browser. You can use it to perform custom actions.</p>
+
+                                        <p><strong>Usage example:</strong></p>
+<pre><code style="display:block; white-space:pre-wrap;">add_action('wp404arsp/after_redirect', 'my_404_after_redirect', 10, 2);
+function my_404_after_redirect($args, $settings){
+    // Send me an e-mail
+    wp_mail(
+        'my@email.com', 
+        'WP 404 Auto Redirect: New redirection', 
+        'Hi! New redirection from ' . $args['request']['full'] . ' to ' . $args['url'], 
+        array('Content-Type: text/html; charset=UTF-8')
+    );
+    
+    return;
+}</code></pre>
+                                    </div>
+                                </div>
+                                
+                            </div>
+                            
                         </div>
                         
                         <div class="postbox">
@@ -402,9 +501,11 @@ function wp404arsp_init(){
     
     if(isset($_SERVER['HTTP_X_REQUESTED_WITH']) && !empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) == 'xmlhttprequest')
         return;
-	
     
-	wp404arsp_request($_SERVER['REQUEST_URI']);
+    if(!apply_filters('wp404arsp/init', true, $_SERVER['REQUEST_URI']))
+        return;
+    
+    wp404arsp_request($_SERVER['REQUEST_URI']);
 }
 
 function wp404arsp_request($request, $preview = false){
@@ -430,7 +531,6 @@ function wp404arsp_request($request, $preview = false){
 	$query['request']['dirname'] 	= $path['dirname'];
 	$query['request']['filename'] 	= $path['filename'];
 	$query['request']['extension'] = (!empty($path['extension'])) ? $path['extension'] : '';
-	
 	
 	// Pagination found, try the URL without pagination
 	if(!empty($query['request']['pagination']))
@@ -566,7 +666,16 @@ function wp404arsp_redirect($args, $settings = false){
     if(!$settings)
         $settings = wp404arsp_get_settings();
     
+    $fallback = $settings['fallback']['url'];
+    if($settings['fallback']['type'] == 'disabled')
+        $fallback = false;
+    
+    if((!isset($args['url']) || empty($args['url'])))
+        $args['url'] = $fallback;
+    
     $args = apply_filters('wp404arsp/redirect', $args, $settings);
+    if(!$args['url'])
+        return;
 	
 	if(is_user_logged_in() && current_user_can('administrator') && ($settings['debug'] || (isset($args['preview']) && $args['preview'])))
 		return wp404arsp_debug($args);
@@ -579,22 +688,15 @@ function wp404arsp_redirect($args, $settings = false){
 function wp404arsp_redirect_to($args, $settings){
     // Copy/paste from legacy WP_Redirect function()
     // File: wp-includes/pluggable.php
-    // Added: WP404ARSP header & exit;
+    
+    // Added: 'WP-404-Auto-Redirect: true' header
+    // Added: 'wp404arsp/after_redirect' action
+    // Added: PHP exit;
     
     global $is_IIS;
     
-    $status     = $settings['method'];
-	$fallback 	= $settings['fallback']['type'] != 'disabled' ? $settings['fallback']['url'] : false;
-    
-    if((!isset($args['url']) || empty($args['url'])) && !$fallback)
-        return;
-    
-    $location = $fallback;
-    
-    if(isset($args['url']) && !empty($args['url']))
-        $location = $args['url'];
- 
-    $location = apply_filters('wp_redirect', $location, $status);
+    $status = $settings['method'];
+    $location = apply_filters('wp_redirect', $args['url'], $status);
     $status = apply_filters('wp_redirect_status', $status, $location);
  
     if(!$location)
@@ -772,6 +874,7 @@ function wp404arsp_get_settings(){
         'debug'     => null,
         'logs'      => null,
         'method'    => 301,
+        'priority'  => 999,
         'fallback'  => array(
             'type'      => 'home',
             'url'       => home_url(),
@@ -798,7 +901,7 @@ function wp404arsp_get_settings(){
     if(((int)$return['method'] != 301) && ((int)$return['method'] != 302))
         $return['method'] = 301;
     
-    return apply_filters('wp404arsp/settings', $return);
+    return $return;
 }
 
 function wp404arsp_wp_parse_args_recursive(&$a, $b){
