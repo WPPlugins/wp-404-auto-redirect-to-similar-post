@@ -4,17 +4,17 @@ Donate link: https://hwk.fr/
 Tags: SEO, 404, Redirect, 301, Similar, Related, Search, Broken Link, Webmaster Tools, Google
 Requires at least: 4.0
 Tested up to: 4.9.8
-Stable tag: 0.9.0.2
+Stable tag: 1.0
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
-Automatically Redirect any 404 to a Similar Post based on the Requested URL Title & Post Type using 301 or 302 Redirects!
+Automatically Redirect any 404 page to a Similar Post based on the Title Post Type & Taxonomy using 301 or 302 Redirects!
 
 == Description ==
 
 Welcome to WP 404 Auto Redirect to Similar Post!
 
-This plugin automatically redirect all your 404 requests to similar posts based on Title, Post Types & Taxonomies. If nothing similar is found, it will redirect visitors to the homepage or a custom URL.
+This plugin automatically redirect any 404 page to similar posts based on Title, Post Types & Taxonomies. If nothing similar is found, redirect visitors to the homepage or a custom URL.
 
 = Features: =
 
@@ -30,12 +30,40 @@ This plugin automatically redirect all your 404 requests to similar posts based 
 * Choose the redirection HTTP header status:
     * 301 headers
     * 302 headers
-* Exclude one or multiple post types from possible redirections.
-* Exclude one or multiple taxonomies from possible redirections.
-* Exclude one or multiple posts based on a custom post meta.
-* Exclude one or multiple terms based on a custom term meta.
+* Exclude Post Types from possible redirections.
+* Exclude Taxonomies from possible redirections.
+* Exclude Posts based on a custom post meta.
+* Exclude Terms based on a custom term meta.
 * Display the Debug Console instead of being redirected (Admin).
 * Preview possible redirection from the administration panel.
+
+= *New* Features: =
+
+* Expose 'WP-404-Auto-Redirect' headers on 404 pages. (Admin).
+* Log redirections in the /wp-content/debug.log file.
+* Create your own search engines logic.
+* Create your own search engines groups & fire sequence.
+
+= *New* Engines & Groups: =
+
+WP 404 Auto Redirect to Similar Post 1.0 introduces the concept of engines and groups which let you customize your own searching & matching logic. The plugin comes with 5 engines and 1 default group out of the box!
+
+Default Group Engines:
+
+1. Fix URL
+Find and fix common URL mistakes.
+
+2. Direct Match
+Search for a Post matching perfectly keywords.
+
+4. Search Post
+Search for a similar Post.
+
+5. Search Term
+Search for a similar Term.
+
+6. Search Post: Fallback
+If a Post Type is set in the WP Query, redirect to the Post Type Archive.
 
 = But Also: =
 
@@ -45,16 +73,18 @@ This plugin automatically redirect all your 404 requests to similar posts based 
 
 = Compatibility: =
 
-WP 404 Auto Redirect to Similar Post is 100% compatible with all popular redirection plugins. If you use one of them, but missed a manual redirection and a 404 is about to be displayed, WP 404 Auto Redirect to Similar Post will take action. 
+WP 404 Auto Redirect to Similar Post is 100% compatible with all popular manual redirection plugins:
 
 * [Redirection](https://wordpress.org/plugins/redirection/)
 * [Simple 301 Redirects](https://wordpress.org/plugins/simple-301-redirects/)
 * [Yoast Redirections](https://yoast.com/wordpress/plugins/seo/redirects-manager/)
 * etc...
 
+If you use one of them, but missed a manual redirection and a 404 is about to be displayed, WP 404 Auto Redirect to Similar Post will cover you.
+
 == Reviews ==
 
-They talk about it! :)
+They talk about us! :)
 
 * [Quels plugins utiliser pour corriger les erreurs 404 sous WordPress ?](https://sebastienpierrepack.com/plugins-corriger-404-wordpress/)
 * [6+ 404 Redirect WordPress Plugins 2018 (Free and Paid)](https://www.formget.com/404-redirect-wordpress-plugins/)
@@ -68,97 +98,257 @@ They talk about it! :)
 
 == Frequently Asked Questions ==
 
-= Hooks: Filters & Actions =
+= Developers: Create a Custom Group =
 
-**Note:** If you don't know about filters & actions, please read the official [WordPress Plugin API](https://codex.wordpress.org/Plugin_API).
+**Advanced Usage:** If you don't know how to use filters & actions, please read the official [WordPress Plugin API](https://codex.wordpress.org/Plugin_API).
 
-**Filter: wp404arsp/init**
 
-This filter is applied at the initialization of the plugin, in the `template_redirect` action.
-
-By default, `$init = true` which means that the plugin will take action when a 404 is about to be displayed. If is set to `false`, then le plugin will stop it's initialization.
-
-The second argument: `$request_uri` is the requested URI sent to the browser.
-
-Returning `$init` as a boolean is **mandatory**.
-
-Usage example:
 `
+// Create a Group with only 3 Default Engines, and set a custom fire sequence
+add_action('wp404arsp/search/init', 'my_404_group');
+function my_404_group($query){
+    
+    wp404arsp_register_group(array(
+    
+        // Set Group Name
+        'name' => 'My Group',
+        
+        // Set Group Slug
+        'slug' => 'my_group',
+        
+        // Set Engines & the fire sequence
+        'engines' => array(
+            'default_post',     // Add Default: Search Post Engine
+            'default_fix_url',  // Add Default: Fix URL Engine
+            'default_direct',   // Add Default: Default: Direct Match Engine
+        )
+        
+    ));
+    
+}
+
+// Trigger the Custom Group: 'My Group' when the 404 Page URL starts with '/product/xxxx/'
+add_filter('wp404arsp/search/group', 'my_404_group_trigger', 10, 2);
+function my_404_group_trigger($group, $query){
+
+    // Developers: Print $query array for more request context
+    
+    // Our condition: 404 Page URL starts with '/product/xxxx/'
+    if(preg_match('#/product/(.+?)/?$#i', $query['request']['url'])){
+        $group = 'my_group'; // My Group Slug
+    }
+    
+    // Always return Group
+    return $group;
+    
+}
+`
+
+= Developers: Create a Custom Engine =
+
+**Advanced Usage:** If you don't know how to use filters & actions, please read the official [WordPress Plugin API](https://codex.wordpress.org/Plugin_API).
+
+
+`
+// Create a Custom Engine
+add_action('wp404arsp/search/init', 'my_404_group_engine');
+function my_404_group_engine($query){
+
+    wp404arsp_register_engine(array(
+    
+        // Set Engine Name
+        'name' => 'My Engine',
+        
+        // Set Engine Slug
+        'slug' => 'my_engine',
+        
+        // Set Engine Weight (Score = Keyword_Found * Weight)
+        'weight' => 100,
+        
+        // Set Primary Option (true|false). If Primary is true, then stop fire sequence if the score > 0.
+        'primary' => true
+        
+    ));
+    
+    // Use the engine in a new Group called 'My Group'
+    wp404arsp_register_group(array(
+    
+        // Set Group Name
+        'name' => 'My Group',
+        
+        // Set Group Slug
+        'slug' => 'my_group',
+        
+        // Set Engines & the fire sequence
+        'engines' => array(
+            'my_engine', // Add My Engine
+        )
+        
+    ));
+    
+}
+
+// Trigger the Custom Group: 'My Group' when the 404 Page URL starts with '/product/xxxx/'
+add_filter('wp404arsp/search/group', 'my_404_group_trigger', 10, 2);
+function my_404_group_trigger($group, $query){
+    
+    // Developers: Print $query array for more request context
+    
+    // Our condition: 404 Page URL starts with '/product/xxxx/'
+    if(preg_match('#/product/(.+?)/?$#i', $query['request']['url'])){
+        $group = 'my_group'; // My Group Slug
+    }
+    
+    // Always return Group
+    return $group;
+    
+}
+
+// Define a Custom Engine Logic
+add_filter('wp404arsp/search/engine/my_engine', 'my_404_engine_definition', 10, 3);
+function my_404_engine_definition($result, $query, $group){
+
+    // Developers: Print $query array for more request context
+
+    // You have access to $query & the current $group as a context for the engine logic
+    // In this example 'My Engine' is the only engine in 'My Group'
+    // 'My Group' is triggered when the 404 Page URL starts with '/product/xxxx/'
+    
+    // What we want: Search for a similar post inside a specific Post Type: 'project'
+    
+    // Grab all Keywords in the URL
+    $keywords = explode('-', $query['request']['keywords']['all']);
+    
+    // Run Search
+    $search = wp404arsp_search(array(
+        'keywords'  => $keywords,   // Add keywords
+        'mode'      => 'post',      // Search for Post
+        'post_type' => 'project',   // inside Post Type: 'project'
+    ), $query);
+    
+    // Found something!
+    if($search['score'] > 0){
+        
+        // Return result
+        return array(
+            'score' => $search['score'],
+            'url'   => get_permalink($search['post_id']),
+            'why'	=> "This engine is Awesome! We found a similar Product inside the Post Type <strong>project</strong>!"
+        );
+        
+    }
+    
+    // Nothing found :(
+    else{
+        
+        return "Mehh... No similar Product found inside the Post Type <strong>project</strong>.";
+        
+    }
+    
+}
+`
+
+= Developers: Manipulate existing Groups & Engines =
+
+**Advanced Usage:** If you don't know how to use filters & actions, please read the official [WordPress Plugin API](https://codex.wordpress.org/Plugin_API).
+
+
+`
+add_action('wp404arsp/search/init', 'my_404_manipulate_groups_and_engines');
+function my_404_manipulate_groups_and_engines($query){
+    
+    // Move the default engine 'Direct Match' at the end of the 'Default Group' fire Sequence
+    wp404arsp_reorder_group_engines(array(
+        
+        // Target Group Slug
+        'group' => 'default',
+        
+        // Target Engine Slug
+        'engine' => 'default_direct',
+        
+        // Set new Position in fire sequence. (In this example: 4 instead of 2).
+        'order' => 4
+        
+    ));
+    
+    // Register new Engines & Fire Sequence for the existing Group 'My Group'
+    wp404arsp_register_group_engines(array(
+    
+        // Target Group Slug
+        'group' => 'my_group',
+        
+        // New Engines & Fire Sequence
+        'engines' => array(
+            'my_engine',    // Add Custom: My Engine
+            'default_post'  // Add Default: Search Post Engine
+        )
+        
+    ));
+    
+    // Deregister an existing Engine.
+    // The engine will be removed from any Groups which use it. The engine won't be registered anymore.
+    
+    // Target specific Engine Slug
+    wp404arsp_deregister_engine('my_another_engine');
+    
+}
+`
+
+= Developers: Always use a custom Group =
+
+**Advanced Usage:** If you don't know how to use filters & actions, please read the official [WordPress Plugin API](https://codex.wordpress.org/Plugin_API).
+
+
+`
+// Always trigger the Custom Group 'My Group' instead of the Default Group
+add_filter('wp404arsp/search/group', 'my_404_group_trigger_forever', 10, 2);
+function my_404_group_trigger_forever($group, $query){
+
+    // Developers: Print $query array for more request context
+    
+    // Always return 'My Group'
+    return 'my_group';
+    
+}
+`
+
+= Developers: Disable the plugin initialization at some conditions =
+
+**Advanced Usage:** If you don't know how to use filters & actions, please read the official [WordPress Plugin API](https://codex.wordpress.org/Plugin_API).
+
+
+`
+// Do not load the plugin if the 404 URL starts with '/calendar/xxxx/'
 add_filter('wp404arsp/init', 'my_404_no_init', 10, 2);
-function my_404_no_init($init, $request_uri){
-    if($request_uri == 'https://www.my-website.com/custom-page')
+function my_404_no_init($init, $query){
+    
+    // Developers: Print $query array for more request context
+    
+    if(preg_match('#/calendar/(.+?)/?$#i', $query['request']['url']))
         $init = false;
         
     return $init;
+    
 }
 `
 
-**Filter: wp404arsp/redirect**
+= Developers: Send an e-mail after every redirection =
 
-This filter is applied right before the plugin sends a redirection. You can use it to set a custom behavior depending on multiple factors. 
+**Advanced Usage:** If you don't know how to use filters & actions, please read the official [WordPress Plugin API](https://codex.wordpress.org/Plugin_API).
 
-The array's key `$args['url']` will be used as the redirection's URI. 
 
-If the key `$args['url']` is set to `false`, the plugin's fallback behavior will be bypassed and the default 404 page will be displayed.
-
-The second argument: `$settings` is an array of the plugin's settings.
-
-Returning an `$args` array is **mandatory**.
-
-Args array structure:
 `
-Array(
-    [request] => Array(
-            [full] => /this-is-404-page
-            [dirname] => 
-            [filename] => this-is-404-page
-            [extension] => 
-        )
+// Do something after a redirection
+add_action('wp404arsp/after_redirect', 'my_404_after_redirect');
+function my_404_after_redirect($query){
 
-    [preview] => 
-    [process] => Array(
-            [request] => /this-is-404-page
-            [keywords] => Array
-                (
-                    [sanitized] => this-is-404-page
-                    [explode] => Array
-                        (
-                            [0] => this-is-404-page
-                        )
+    // Developers: Print $query array for more request context
 
-                )
-
-        )
-
-    [why] => Nothing similar found matching the requested URL.
-    [url] => https://www.my-website.com
-)
-`
-
-Usage example:
-`
-add_filter('wp404arsp/redirect', 'my_404_redirect', 10, 2);
-function my_404_redirect($args, $settings){
-    if($args['request']['full'] == '/this-is-404-page')
-        $args['url'] = 'https://www.my-website.com/an-another-fallback-page';
-        
-    return $args;
-}
-`
-
-**Action: wp404arsp/after_redirect**
-
-This action is called right after a redirection is sent to the browser. You can use it to perform custom actions.
-
-Usage example:
-`
-add_action('wp404arsp/after_redirect', 'my_404_after_redirect', 10, 2);
-function my_404_after_redirect($args, $settings){
     // Send me an e-mail
     wp_mail(
         'my@email.com', 
         'WP 404 Auto Redirect: New redirection', 
-        'Hi! New redirection from ' . $args['request']['full'] . ' to ' . $args['url'], 
+        'Hi! New redirection from ' . $args['request']['url'] . ' to ' . $query['redirection']['url'], 
         array('Content-Type: text/html; charset=UTF-8')
     );
     
@@ -180,10 +370,26 @@ function my_404_after_redirect($args, $settings){
 1. Admin: Settings Page
 2. Admin: Post Types
 3. Admin: Taxonomies
-4. Admin: Preview
+4. Admin: Engines
 5. Front: Debug Console
 
 == Changelog ==
+
+= 1.0 =
+* Added: Log redirections in the /wp-content/debug.log file.
+* Added: Expose 'WP-404-Auto-Redirect' headers on 404 pages. (Admin).
+* Added: Groups & Engines Feature.
+* Added: Groups & Engines Documentation & Examples (developers).
+* Added: Groups & Engines Admin panel.
+* Added: Index.php file redirecting to root domain (avoid plugin folder file listing).
+* Added: `action('wp404arsp/search/init', $query)`
+* Added: `filter('wp404arsp/search/group', $group, $query)`
+* Added: `filter('wp404arsp/search/query', $query)`
+* Added: `filter('wp404arsp/search/engine/{engine}', $result, $query, $group)`
+* Added: `filter('wp404arsp/search/results', $query)`
+* Added: `filter('wp404arsp/search/redirect', $redirect, $query)`
+* Improvement: Core reworked from scratch for better extensibility.
+* Removed: 'Hooks' tab
 
 = 0.9.0.2 =
 * Fix: Plugin priority set to 999 by debault
