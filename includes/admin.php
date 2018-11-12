@@ -13,7 +13,7 @@ trait WP_404_Auto_Redirect_Admin {
     }
     
     function admin_link($links, $plugin_file){
-        $plugin = plugin_basename(__FILE__);
+        $plugin = plugin_basename(WP404ARSP_FILE);
         if($plugin != $plugin_file)
             return $links;
         
@@ -31,8 +31,8 @@ trait WP_404_Auto_Redirect_Admin {
         if($page != 'settings_page_wp-404-auto-redirect')
             return;
         
-        wp_enqueue_script('wp404arsp_admin_js', plugins_url('../assets/admin.js', __FILE__), array('jquery'));
-        wp_enqueue_style('wp404arsp_admin_css', plugins_url('../assets/admin.css', __FILE__));
+        wp_enqueue_script('wp404arsp_admin_js', plugins_url('assets/admin.js', WP404ARSP_FILE), array('jquery'));
+        wp_enqueue_style('wp404arsp_admin_css', plugins_url('assets/admin.css', WP404ARSP_FILE));
     }
 
     function admin_page(){
@@ -545,9 +545,9 @@ trait WP_404_Auto_Redirect_Admin {
                         <div class="postbox">
 
                             <div class="inside">
-                                <img src="<?php echo plugins_url('../assets/logo.png', __FILE__); ?>" class="logo" />
+                                <img src="<?php echo plugins_url('assets/logo.png', WP404ARSP_FILE); ?>" class="logo" />
 
-                                <p><?php _e('Automatically redirect all your 404 pages to similar posts based on Title, Post Types & Taxonomies.', 'wp404-auto-redirect'); ?></p>
+                                <p><?php _e('Automatically redirect 404 pages to similar posts based on Title, Post Types & Taxonomies.', 'wp404-auto-redirect'); ?></p>
                                 
                                 <h3><?php _e('Rate us', 'wp404-auto-redirect'); ?></h3>
                                 
