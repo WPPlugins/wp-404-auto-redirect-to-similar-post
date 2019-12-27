@@ -3,8 +3,9 @@ Contributors: hwk-fr
 Donate link: https://hwk.fr/
 Tags: SEO, 404, Redirect, 301, Similar, Related, Search, Broken Link, Webmaster Tools, Google
 Requires at least: 4.0
-Tested up to: 4.9.8
-Stable tag: 1.0.1
+Tested up to: 5.3
+Requires PHP: 5.6
+Stable tag: 1.0.2
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -348,11 +349,10 @@ function my_404_after_redirect($query){
     wp_mail(
         'my@email.com', 
         'WP 404 Auto Redirect: New redirection', 
-        'Hi! New redirection from ' . $args['request']['url'] . ' to ' . $query['redirection']['url'], 
+        'Hi! New redirection from ' . $query['request']['url'] . ' to ' . $query['redirect']['url'], 
         array('Content-Type: text/html; charset=UTF-8')
     );
     
-    return;
 }
 `
 
@@ -374,6 +374,9 @@ function my_404_after_redirect($query){
 5. Front: Debug Console
 
 == Changelog ==
+
+= 1.0.2 =
+* Fix: Request sanitization compatibility for nginx servers
 
 = 1.0.1 =
 * Fix: Priority exception when it equals 0
